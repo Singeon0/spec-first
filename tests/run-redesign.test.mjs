@@ -205,6 +205,21 @@ test('fusions write Spec-First-Validated, test only the files changed on both si
   }
 })
 
+// The mechanical part of a fusion is one command (scripts/fuse, tests/fuse.test.mjs): a clean merge costs the
+// integrator one call instead of a dozen (QualiSpectra, 1-2/12/2026: 4 to 6 minutes per fusion, in series).
+test('fusions go through the fusion command first; by hand only when it is absent or stops', async () => {
+  const { calls } = await play()
+  const fusions = calls.filter(c => /^Fusion groupe/.test(c.label))
+  assert.ok(fusions.length >= 3)
+  for (const c of fusions) {
+    assert.match(c.prompt, /first the fusion command, when it is there \(`test -x \S+\/\.spec-first\/bin\/fuse`\)/)
+    assert.match(c.prompt, /bin\/fuse merge --into \S+ --copy <wt> --branch <br> --group <N> --base \S+ --criteria "<every id of the group>" --validated "<ids>" --run "Spec-First-Run: [0-9a-z]+"/)
+    assert.match(c.prompt, /MERGED or ALREADY → this group is done, nothing by hand/)
+    assert.match(c.prompt, /CONFLICT → the merge is open in the integration copy.*bin\/fuse remove --copy <wt> --branch <br>/)
+    assert.ok(c.prompt.indexOf('The command is not there → by hand:') < c.prompt.indexOf('a. Already merged?'), 'the manual steps stay, after the command')
+  }
+})
+
 test('groups done during a fusion still go together in the next one', async () => {
   const { calls } = await play({ criteria: [{ id: '1', text: 'a' }, { id: '2', text: 'b' }, { id: '3', text: 'c' }], dependsOn: undefined }, async c => {
     if (c.label.startsWith('Fusion groupe 1 ')) await sleep(30)

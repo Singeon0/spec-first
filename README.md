@@ -59,6 +59,11 @@ running is joined, a failure is never kept as a pass, a copy with
 uncommitted files is refused. No agent runs a whole suite by hand, so the
 same suite never runs twice on one tree.
 
+`scripts/fuse` is copied beside it (`<project>/.spec-first/bin/fuse`): the
+mechanical part of a fusion — commit the group's copy, merge its branch with
+its trailers, remove the copy — in one call. The integrator reads its outcome
+and works by hand only on a conflict.
+
 ### Resuming
 
 Developer commits carry `Spec-First-Criterion: <id>`; the fusion alone

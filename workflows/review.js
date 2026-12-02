@@ -853,7 +853,13 @@ Answer with the merged list only.`, { ...MERGER, schema: MERGED_SCHEMA, phase: '
 // Only proven blocking or major defects are repaired; minor ones are reported. One developer, all of
 // them at once; then each reviewer re-judges only its own findings, and the testers replay theirs.
 const toFix = () => findings.filter(f => f.kind === 'defect' && f.severity !== 'minor' && !f.fixed && !f.unverifiable)
-let ciWait = false // a CI verdict the review needs is still running: the review stops cleanly, « waiting »
+// A CI finding whose pipeline still runs after its repair holds nobody: the other defects are repaired
+// meanwhile, and its verdict is read once nothing else is left to repair (QualiSpectra, 2/12: a 14-minute stop
+// between two repairs, the second one having its own defect to fix). Never repaired again blind.
+const toRepair = () => toFix().filter(f => !f.ciPending)
+let ciWait = false // the CI verdict is all the review still needs, and it is still running: it stops cleanly, « waiting »
+let ciGreen = false // a read found the latest commit green: the read before publishing is not asked again
+let round = 0 // repair rounds used so far — the CI's verdict before publishing can ask for one more
 const effortAt = {}
 let repairRounds = 0
 let repairBlocker = ''
@@ -935,6 +941,10 @@ ${COMMON_RULES}`
   // A focus review runs the suite too (round 0): the relaunch run's commits are tested, free when the tree did
   // not change.
   const runSuite = !!SUITE_NAME
+  // The CI's read pushes the repair commit: asked at once, so its pipeline runs while the judges work.
+  // After a repair it is asked even with no CI finding open: the pipeline that decides the publication then
+  // runs during the re-judgement, not after it (2/12: a 25-33 min pipeline started only once all had answered).
+  const ciReadP = ci.started && (ciAgain || round > 0) ? ciRead(`réparation ${round}`, false) : null
   const first = [...bySource]
   const firstP = parallel(first.map(([k, fs]) => () => judge(k, fs)))
   const second = []
@@ -1012,12 +1022,14 @@ ${COMMON_RULES}`, { ...HELPER, schema: replaysSchema(toReplay.map(i => i + 1)), 
     else if (vs.length) f.proof = `${f.proof}\n[après ${round > 0 ? `réparation ${round}` : 'rejugement'}] ${vs.filter(v => !v.fixed).map(v => v.proof).join(' / ')}`
     delete f.votes
   }
-  if (ciAgain && ci.started) {
-    const ciDefects = await ciRead(`réparation ${round}`, false)
+  if (ciReadP) {
+    const ciDefects = await ciReadP
     const mine = open.filter(x => x.from.includes('ci'))
-    if (ci.pending) { ciWait = true; for (const f of mine) f.ciPending = true }
-    else if (!ci.block && !ciDefects.length) for (const f of mine) { f.fixed = true; f.fixedProof = 'CI verte' }
-    else if (ciDefects.length) { for (const f of mine) f.proof = `${f.proof}\n[CI après réparation ${round}] ${ciDefects.map(d => d.proof).join(' / ')}`; for (const d of ciDefects.filter(d => !mine.some(f => f.criterion === d.criterion))) fresh.push({ ...d, n: findings.length + fresh.length + 1, fromRepair: round }) }
+    // Still running: the finding waits for its verdict, the review goes on (see toRepair).
+    // A tester's « fixed » does not stand for the pipeline's: only the CI closes its own finding.
+    if (ci.pending) for (const f of mine) { f.ciPending = true; delete f.fixed }
+    else if (!ci.block && !ciDefects.length) { ciGreen = true; for (const f of mine) { delete f.ciPending; f.fixed = true; f.fixedProof = 'CI verte' } }
+    else if (ciDefects.length) { for (const f of mine) { delete f.ciPending; delete f.fixed } for (const f of mine) f.proof = `${f.proof}\n[CI après réparation ${round}] ${ciDefects.map(d => d.proof).join(' / ')}`; for (const d of ciDefects.filter(d => !mine.some(f => f.criterion === d.criterion))) fresh.push({ ...d, n: findings.length + fresh.length + 1, fromRepair: round }) }
   }
   for (const d of fresh) findings.push(d)
   return fresh.length
@@ -1031,14 +1043,23 @@ try {
   // The CI's first verdict joins the batch before the first repair.
   await ciP
   if (ci.started && !suiteBlock) for (const d of await ciRead('après la revue', false)) findings.push({ ...d, n: findings.length + 1 })
-  for (let round = 0; round < REPAIR_EFFORTS.length && toFix().length; round++) {
+  await repairs()
+} catch (e) {
+  repairBlocker = `revue arrêtée sur une erreur : ${errText(e)} (panne)`
+  log(repairBlocker)
+}
+// The repair rounds, then the CI's deferred verdict; called again when the CI rejects the commit to publish.
+async function repairs() {
+  for (;;) {
+  let halted = false
+  for (; round < REPAIR_EFFORTS.length && toRepair().length; round++) {
+    halted = true // every break below ends the repairs
     if (overBudget(`la réparation ${round + 1}`)) break
     // A suite blocked by its environment holds the review: nothing after it would be kept on a resume.
     if (suiteBlock) break
-    // A CI still running holds its verdict: the repair waits for it (the review stops and is resumed).
-    if (ciWait) break
     phase('Réparation')
-    const batch = toFix()
+    ciGreen = false // a new commit is coming
+    const batch = toRepair()
     const effort = REPAIR_EFFORTS[round]
     const dev = await ask(`You are the developer repairing the review of a spec, round ${round + 1} of at most ${REPAIR_EFFORTS.length}. A panel (six reviewers, live testers${ci.started ? ', the CI' : ''}) proved the defects below on the result. Repair them all, at their root, without breaking any criterion.
 
@@ -1067,10 +1088,27 @@ ${COMMON_RULES}`, { model: M, effort, schema: REPAIR_SCHEMA, phase: 'Réparation
     const fresh = await rejudge(batch, round + 1, dev.summary, dev.files)
     log(`Réparation essai ${round + 1} (${M} ${effort}) — ${batch.filter(f => f.fixed).length}/${batch.length} réglé(s)${fresh ? `, ${fresh} défaut(s) causé(s) par la réparation` : ''}`)
     if (dev.blocker) { repairBlocker = String(dev.blocker); break }
+    halted = false
   }
-} catch (e) {
-  repairBlocker = `revue arrêtée sur une erreur : ${errText(e)} (panne)`
-  log(repairBlocker)
+  // The deferred CI verdict: read once, when nothing else is left to repair. Still running → the one wait
+  // of the review; green → fixed; red → its proof joins the next repair round, when one is left.
+  const deferred = findings.filter(f => f.ciPending && !f.fixed)
+  if (!deferred.length || !ci.started || stopped || suiteBlock) break
+  const ciDefects = await ciRead(`verdict différé, réparation ${repairRounds}`, false)
+  if (ci.pending) { ciWait = true; break }
+  if (ci.block) break
+  for (const f of deferred) delete f.ciPending
+  if (!ciDefects.length) {
+    for (const f of deferred) { f.fixed = true; f.fixedProof = 'CI verte' }
+    ciGreen = !toFix().length
+    log(`CI verte après la réparation ${repairRounds} : ${deferred.length} constat(s) de la CI réglé(s)`)
+    break
+  }
+  for (const f of deferred) f.proof = `${f.proof}\n[CI après réparation ${repairRounds}] ${ciDefects.map(d => d.proof).join(' / ')}`
+  for (const d of ciDefects.filter(d => !deferred.some(f => f.criterion === d.criterion))) findings.push({ ...d, n: findings.length + 1, fromRepair: repairRounds })
+  log(`CI encore en échec après la réparation ${repairRounds}${round < REPAIR_EFFORTS.length && !halted ? ' : un essai de plus' : ''}`)
+  if (halted || round >= REPAIR_EFFORTS.length) break
+  }
 }
 
 // ================================================================= criteria
@@ -1131,16 +1169,26 @@ if (PUBLISH) {
   if (stopped) hold(`Arrêté : ${stopped}.`, 'technique')
   else if (externalWait) hold(waitReason(externalWait), 'externe')
   else if (suiteBlock) hold(`la ${SUITE_LABEL} est bloquée : ${suiteBlock.cause}.`, 'technique')
+  else if (ci.block && findings.some(f => f.ciPending)) hold(ciReason(ci.block), 'technique')
   else if (!reviewPass) hold(suiteGreen() ? 'la revue ne passe pas encore.' : `la ${SUITE_LABEL} n'a pas de verdict vert (${lastSuite().verdict}).`, 'attente')
   else {
     // The CI's verdict on the very commit that would be published: red → no publication, the defects open.
+    // Red → its defects get one more repair round when one is left, then the CI is read again: ending the
+    // review there cost a development run and a focus review for what one repair settles.
     let ds = []
-    if (ci.started) {
-      ds = await ciRead('avant publication', true)
+    for (let first = true; ci.started && !ciGreen; first = false) {
+      ds = await ciRead(first ? 'avant publication' : `avant publication, réparation ${repairRounds}`, true)
       for (const d of ds) findings.push({ ...d, n: findings.length + 1 })
-      if (ci.pending) externalWait = { kind: 'ci', what: `pipeline de la CI${ci.mr ? ` de ${ci.mr}` : ''}`, where: ci.pending.pipeline || ci.mr || ci.ref, check: ci.pending.check }
-      if (ds.length) settle()
+      if (!ds.length) break
+      settle()
+      if (round >= REPAIR_EFFORTS.length || repairBlocker || stopped || suiteBlock) break
+      log(`CI en échec avant la publication : ${ds.length} défaut(s), un essai de réparation de plus`)
+      try { await repairs() } catch (e) { repairBlocker = `revue arrêtée sur une erreur : ${errText(e)} (panne)`; log(repairBlocker) }
+      settle()
+      ds = []
+      if (!reviewPass) break
     }
+    if (ci.pending || ciWait) externalWait = { kind: 'ci', what: `pipeline de la CI${ci.mr ? ` de ${ci.mr}` : ''}`, where: (ci.pending && ci.pending.pipeline) || ci.mr || ci.ref, check: (ci.pending && ci.pending.check) || '' }
     if (ci.block) hold(ciReason(ci.block), 'technique')
     else if (externalWait) hold(waitReason(externalWait), 'externe')
     else if (ds.length || !reviewPass) { reviewPass = false; hold('la CI a rejeté le résultat.', 'attente') }

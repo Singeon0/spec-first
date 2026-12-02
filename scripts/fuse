@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+# spec-first — the mechanical part of a fusion, in one command.
+#
+# Installed as <project>/.spec-first/bin/fuse beside « suite ». A group's branch is merged into the
+# integration copy by an agent; when nothing conflicts, everything it did by hand is here, and the
+# agent only reads one outcome (QualiSpectra, 1-2/12/2026: 4 to 6 minutes per fusion, one at a time,
+# the groups that depend on it waiting):
+#   fuse merge --into <integration copy> --copy <group worktree> --branch <group branch> --group <N>
+#              --base <commit> --criteria "<ids>" --validated "<ids>" --run "<Spec-First-Run line>"
+#   fuse remove --copy <group worktree> --branch <group branch>
+#
+# merge: commits what the developer left in the copy (without local config, dependency folders,
+# caches and build outputs the base did not track), merges the branch with its two trailer lines,
+# then removes the copy and the branch. First line of the output, and exit code:
+#   MERGED    0  on the integration branch with its trailers; copy removed (« removed: yes »)
+#   ALREADY   0  its trailers were there already (a resumed run); copy removed if it was left
+#   CONFLICT 10  the merge is open in the integration copy: resolve, commit, then « fuse remove »
+#   GONE     11  no branch and no trailer: not merged, nothing to merge
+#   STOP      5  a commit or the merge failed for another reason (a hook): its output follows
+#   REFUSED   3  bad arguments, or the integration copy is not ready for a merge
+# After MERGED: « both: » the files changed on both sides (the tests to run), « manifests: » the
+# dependency files the merge brought in. Never resets, rebases, stashes or checks out anything.
+set -u
+SF="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT="$(dirname "$SF")"
+refuse() { echo "REFUSED $*"; exit 3; }
+
+MODE="${1:-}"; [ $# -gt 0 ] && shift
+DROPPED=""; INTO=""; COPY=""; BR=""; GROUP=""; BASE=""; CRITERIA=""; VALIDATED=""; RUNLINE=""
+while [ $# -gt 0 ]; do
+  [ $# -ge 2 ] || refuse "no value for $1"
+  case "$1" in
+    --into) INTO="$2";; --copy) COPY="$2";; --branch) BR="$2";; --group) GROUP="$2";;
+    --base) BASE="$2";; --criteria) CRITERIA="$2";; --validated) VALIDATED="$2";; --run) RUNLINE="$2";;
+    *) refuse "unknown option $1";;
+  esac
+  shift 2
+done
+ids() { printf '%s' "$1" | tr ',' ' ' | tr -s ' ' '\n' | sed '/^$/d'; }
+
+# Removes a group's copy and branch: only a worktree git lists for this project, never the project
+# itself nor the integration copy.
+remove_copy() {
+  local ok=yes
+  if [ -n "$COPY" ] && [ -d "$COPY" ]; then
+    local real; real="$(cd "$COPY" && pwd -P)"
+    if [ "$real" = "$(cd "$ROOT" && pwd -P)" ] || { [ -n "$INTO" ] && [ "$real" = "$(cd "$INTO" && pwd -P)" ]; }; then echo "removed: no (not a group copy: $COPY)"; return; fi
+    if ! git -C "$ROOT" worktree list --porcelain | sed -n 's/^worktree //p' | while read -r w; do [ -d "$w" ] && [ "$(cd "$w" && pwd -P)" = "$real" ] && echo hit; done | grep -q hit; then echo "removed: no (not a worktree of $ROOT: $COPY)"; return; fi
+    git -C "$ROOT" worktree remove --force "$COPY" >/dev/null 2>&1 || { rm -rf "$COPY"; git -C "$ROOT" worktree prune; }
+    [ -d "$COPY" ] && ok=no
+    rmdir "$(dirname "$COPY")" 2>/dev/null
+  else
+    git -C "$ROOT" worktree prune
+  fi
+  if [ -n "$BR" ] && git -C "$ROOT" rev-parse -q --verify "refs/heads/$BR" >/dev/null; then
+    git -C "$ROOT" branch -D "$BR" >/dev/null 2>&1 || ok=no
+  fi
+  echo "removed: $ok"
+}
+
+if [ "$MODE" = remove ]; then
+  [ -n "$COPY$BR" ] || refuse "remove needs --copy or --branch"
+  remove_copy; exit 0
+fi
+[ "$MODE" = merge ] || refuse "usage: fuse merge|remove …"
+[ -n "$INTO" ] || refuse "missing --into"
+[ -n "$BR" ] || refuse "missing --branch"
+[ -n "$GROUP" ] || refuse "missing --group"
+[ -n "$BASE" ] || refuse "missing --base"
+[ -n "$VALIDATED" ] || refuse "missing --validated"
+[ -n "$RUNLINE" ] || refuse "missing --run"
+[ -n "$CRITERIA" ] || CRITERIA="$VALIDATED"
+git -C "$INTO" rev-parse --show-toplevel >/dev/null 2>&1 || refuse "not a git copy: $INTO"
+git -C "$INTO" rev-parse -q --verify "$BASE^{commit}" >/dev/null || refuse "unknown base commit $BASE"
+[ -z "$(git -C "$INTO" rev-parse -q --verify MERGE_HEAD)" ] || refuse "a merge is already open in $INTO: finish or abort it first"
+[ -z "$(git -C "$INTO" status --porcelain --untracked-files=no)" ] || refuse "uncommitted changes in $INTO"
+
+# Every id of the group is listed by the Spec-First-Validated lines read on stdin.
+all_listed() {
+  local seen; seen="$(sed -n 's/^Spec-First-Validated://p' | tr ',' ' ' | tr -s ' ' '\n' | sed '/^$/d')"
+  local id; for id in $(ids "$VALIDATED"); do printf '%s\n' "$seen" | grep -qxF "$id" || return 1; done
+  return 0
+}
+MSG2="$(printf 'Spec-First-Validated: %s\n%s' "$(ids "$VALIDATED" | paste -sd, - | sed 's/,/, /g')" "$RUNLINE")"
+
+if ! git -C "$INTO" rev-parse -q --verify "refs/heads/$BR" >/dev/null; then
+  # Its branch is gone: merged only if this very run wrote its trailers.
+  if git -C "$INTO" log --format=%B --grep="^$RUNLINE\$" "$BASE..HEAD" | all_listed; then echo "ALREADY group $GROUP (its branch is gone, its trailers are on the integration branch)"; remove_copy; exit 0; fi
+  echo "GONE group $GROUP: no branch $BR and no trailer of this run"; exit 11
+fi
+FORK="$(git -C "$INTO" merge-base HEAD "$BR")" || refuse "no common commit between $INTO and $BR"
+# Already merged: only what follows the group's fork point counts — an older line is an earlier run's.
+if git -C "$INTO" log --format=%B "$FORK..HEAD" | all_listed; then echo "ALREADY group $GROUP"; remove_copy; exit 0; fi
+
+# The branch holds exactly what was developed: everything staged, minus the closed list below when
+# the base did not track it — dropped even if the developer committed it.
+dropped() {
+  case "/$1" in
+    */.env|*/.env.local|*/.env.*.local|*/.DS_Store|*.pyc) return 0;;
+    */.venv/*|*/venv/*|*/node_modules/*|*/__pycache__/*|*/.pytest_cache/*|*/.mypy_cache/*|*/.ruff_cache/*|*/.cache/*|*/dist/*|*/build/*|*/.next/*|*/coverage/*) return 0;;
+  esac
+  return 1
+}
+if [ -n "$COPY" ] && [ -d "$COPY" ]; then
+  git -C "$COPY" add -A || { echo "STOP group $GROUP: git add failed in $COPY"; exit 5; }
+  DROPPED="$(git -C "$COPY" diff --cached --name-only "$BASE" | while IFS= read -r p; do
+    dropped "$p" || continue
+    git -C "$COPY" cat-file -e "$BASE:$p" 2>/dev/null && continue
+    git -C "$COPY" rm -q --cached -- "$p" >/dev/null 2>&1
+    echo "dropped: $p"
+  done)"
+  if ! git -C "$COPY" diff --cached --quiet; then
+    T=(); for id in $(ids "$CRITERIA"); do T+=(--trailer "Spec-First-Criterion: $id"); done
+    OUT="$(git -C "$COPY" commit -q -m "spec-first : groupe $GROUP" "${T[@]}" 2>&1)" || { echo "STOP group $GROUP: the commit of its copy failed (a hook?) — nothing merged"; printf '%s\n' "$OUT" | tail -30; exit 5; }
+  fi
+  FORK="$(git -C "$INTO" merge-base HEAD "$BR")"
+fi
+
+BOTH="$(comm -12 <(git -C "$INTO" diff --name-only "$FORK" HEAD | sort) <(git -C "$INTO" diff --name-only "$FORK" "$BR" | sort))"
+BEFORE="$(git -C "$INTO" rev-parse HEAD)"
+OUT="$(git -C "$INTO" merge --no-ff -m "spec-first : groupe $GROUP" -m "$MSG2" "$BR" 2>&1)"; RC=$?
+if [ $RC -eq 0 ] && [ "$(git -C "$INTO" rev-parse HEAD)" = "$BEFORE" ]; then
+  # « Already up to date »: nothing to merge, the trailers still have to be written.
+  OUT="$(git -C "$INTO" commit -q --allow-empty -m "spec-first : groupe $GROUP" -m "$MSG2" 2>&1)" || { echo "STOP group $GROUP: the empty merge commit failed (a hook?)"; printf '%s\n' "$OUT" | tail -30; exit 5; }
+  BOTH=""
+elif [ $RC -ne 0 ]; then
+  U="$(git -C "$INTO" diff --name-only --diff-filter=U)"
+  if [ -n "$U" ]; then
+    echo "CONFLICT group $GROUP: the merge is open in $INTO"
+    [ -n "$DROPPED" ] && printf '%s\n' "$DROPPED"
+    echo "conflicts: $(printf '%s' "$U" | tr '\n' ' ')"
+    echo "both: $(printf '%s' "$BOTH" | tr '\n' ' ')"
+    exit 10
+  fi
+  echo "STOP group $GROUP: the merge failed without a conflict (a hook?) — see whether a merge is open in $INTO"; printf '%s\n' "$OUT" | tail -30; exit 5
+fi
+git -C "$INTO" log -1 --format=%B | all_listed || { echo "STOP group $GROUP: merged, but its trailer lines are missing from the merge commit"; exit 5; }
+echo "MERGED group $GROUP"
+[ -n "$DROPPED" ] && printf '%s\n' "$DROPPED"
+echo "both: $(printf '%s' "$BOTH" | tr '\n' ' ')"
+echo "manifests: $(git -C "$INTO" diff --name-only "$BEFORE" HEAD | grep -E '(^|/)(pyproject\.toml|requirements[^/]*\.txt|setup\.(py|cfg)|uv\.lock|poetry\.lock|Pipfile(\.lock)?|package\.json|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|Cargo\.(toml|lock)|go\.(mod|sum)|Gemfile(\.lock)?)$' | tr '\n' ' ')"
+remove_copy
+exit 0
