@@ -272,6 +272,9 @@ const SUBMODULES = '{ [ ! -f .gitmodules ] || git submodule update --init --recu
 // starts the result gets its own data folder (database, uploads, caches), or its own checkout when the app
 // keeps its data inside the project folder; nobody installs anything in the shared copy.
 const HARNESS = `${ROOT}/.spec-first/harness/${SPEC_ID}`
+// The spec's shared notes (1.16.0, the same path in run.js): what the developers noted outside their criteria
+// during the runs. The reviewers take each line as a lead — nothing noted during a run is lost before the review.
+const SHARED_NOTES = `${ROOT}/.spec-first/notes/${SPEC_ID}.md`
 const DATA = name => `${HARNESS}/data/${name}`
 let LAUNCH_MODE = 'data' // the preparation's answer: data | checkout | none | failed
 let LAUNCH_NOTE = ''
@@ -750,6 +753,7 @@ The result lives in ${W} (branch ${BR}). ${changes}${pubNote}${AMEND_NOTE}
 Tests: ${SUITE_NAME ? `never run a whole suite: an agent of its own runs the ${SUITE_EN} through the suite script. Its result, if you need it: \`${suiteAt(W, SUITE_NAME)}\` — read or joined, never a second run; RUNNING → go on without it.` : 'none given.'} You may run single tests, scripts and measurements of your own, from a fresh \`mktemp -d\` folder.
 Never use the browser tools: the live testers own the browser. Something only the browser can show → a "lead" written as a scenario they can try.
 Do not edit any tracked file under ${ROOT} or ${W}.
+Notes the developers left during the runs: ${SHARED_NOTES} — read it if it exists. A line that touches your angle is a lead, never a proof: prove it (a "defect"), report it as a "lead", or leave it.
 ${REPLAY_RULE}
 
 Findings:

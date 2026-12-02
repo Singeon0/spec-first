@@ -257,6 +257,30 @@ the Claude Code team (code review at scale; ambition and verification):
   reviewer, and the rounds it took to pass; the time report adds a line when
   the session sat idle, before the work, waiting for the owner's answer.
 
+## Shared notes and the wake-up (1.16.0)
+
+Measured on the QualiSpectra session of 1-2/12/2026 (an older version, three
+critics per group): at least 4 of the 7 defects the last review repaired were
+already written in notes during the run, and nobody read them before the
+review. Since 1.16.0:
+
+- **One notes file per spec**, `.spec-first/notes/<specId>.md`, that
+  outlives a run. A developer appends one line for what lies outside his
+  criteria — a trap, a defect elsewhere, an assumption of the spec that proves
+  false — three at most; it stops nothing.
+- **Everyone downstream reads it.** Each developer reads the file as he
+  starts; the review's reviewers take its lines as leads, to prove or drop.
+- **A line starting with `IMPORTANT:` wakes the main agent.** The plugin
+  ships a monitor (`monitors/monitors.json`, `scripts/watch-notes`) that
+  starts with the skill and prints each new such line. The main agent then
+  decides alone: nothing to change, a line added for the next groups, or a
+  stop and relaunch when the work in flight is lost. The hourly watchdog reads
+  the file too, and the whole file is read each time a run returns.
+
+Whether a printed line wakes an idle session, and whether the monitor
+survives a compaction, is not documented by Claude Code: the watchdog and the
+read at each return are the safety net.
+
 ## The end
 
 A spec ends. Once the criteria pass, the result is committed locally
@@ -298,4 +322,6 @@ node tests/measure.mjs review tests/fixtures/review-qualispectra-sprint6.json
 
 print the number of agents and the size of their prompts, per phase.
 `suite.test.mjs` plays the suite command on a throwaway git repository;
-`bilan.test.mjs` plays the time report on a synthetic session folder.
+`bilan.test.mjs` plays the time report on a synthetic session folder;
+`notes.test.mjs` checks the shared notes in the prompts and plays the watcher
+on a temporary folder.

@@ -541,6 +541,14 @@ const changesHint = tree => `Changes of this run: \`git -C ${tree} diff ${BASE}\
 // settings maxGroups, budget, waitRound stay out).
 const ARGS_TAG = hashOf(JSON.stringify({ ...input, waitRound: undefined, maxGroups: undefined, budget: undefined })).toString(36)
 const notesPath = ids => `${ROOT}/.spec-first/logs/${SPEC_ID}-${ARGS_TAG}-c${ids.map(id => String(id).replace(/[^A-Za-z0-9._-]/g, '_')).join('-')}-notes.md`
+// The spec's shared notes (1.16.0): one file per spec, outside the copies, that outlives a run. Measured
+// (QualiSpectra sprint7-demo, 1-2/12): at least 4 of the 7 defects the last review repaired were already in
+// notes written during the run, which nobody read before the review. A developer leaves a line there for what
+// lies outside his criteria, every developer reads the file as he starts, the review's reviewers take its lines
+// as leads; a line starting with IMPORTANT: reaches the orchestrator at once (the plugin's monitor, scripts/watch-notes).
+const SHARED_NOTES = `${ROOT}/.spec-first/notes/${SPEC_ID}.md`
+const IMPORTANT = 'IMPORTANT:'
+const sharedNotesRule = ids => `Shared notes of this spec: ${SHARED_NOTES} — one line per note, left by the developers of every run of it. Before you start, read it if it exists and use what concerns your criteria. You meet something outside your criteria that another developer or the owner should know (a trap, a defect elsewhere, an assumption of the spec that proves false) → append one line, never rewrite the file: \`mkdir -p ${ROOT}/.spec-first/notes && printf '%s\\n' "NOTE: [critères ${ids.join(', ')}] <one sentence with its short proof>" >> ${SHARED_NOTES}\` (no ", \` or $ in the sentence). The line starts with "${IMPORTANT}" instead of "NOTE:" only when work in progress elsewhere in this run is probably wasted or wrong because of it: that line wakes the orchestrator. Three lines at most, none that is already there. A note stops nothing and replaces no field of your answer: go on with your criteria.`
 
 // Every whole suite goes through one command and its ledger (scripts/suite, installed by the skill):
 // a result already there for the same tree is read, a suite already running is joined. Measured
@@ -968,6 +976,7 @@ Tests${SUBDIR ? ` (from the copy's ${SUBDIR} folder)` : ''}: while you work, run
 Heavy suite: ${heavyIds.map(id => `criterion ${id} has its own, \`${SUITE} heavy:${id}\``).join('; ')}. Run it once, after your last commit of this round, from inside your copy, and quote its verdict line (PASS or FAIL key=…) in that criterion's evidence — never in a loop, never another way. ${SUITE_RULE}` : ''}
 Self-check — ${judgedBy} For each criterion, run what proves it on the real result, as its words say (build, run, call or open it), and quote in its evidence the command and its decisive output line: "pass" without them counts as not done. "not run" only when what it needs is out of your reach (a device, a credential): name it. ${WEAK_RULE}
 Reading: grep finds the place, a file is read once — never in successive slices, never twice. Keep ${notesPath(ids)} current (decisions, files changed, left to do): after a context compaction, read it and go on.
+${sharedNotesRule(ids)}
 Never run commands that rewrite files outside your criteria (repo-wide formatters, lockfile upgrades). If you need a new dependency, add it the project's usual way and say so in your summary.
 "blocker" stays empty unless you cannot make any progress without the owner changing or clarifying the spec — or, starting with "${TECH}", a technical cause outside your changes stops you (a hook, the environment, a missing tool) — or, starting with "${DEPENDS}" and their ids, other criteria of the spec your criteria build on are missing or broken in your copy.
 
@@ -1529,6 +1538,7 @@ const stateText = [
   `Critères : ${counts.validated}/${counts.total} validé(s)${counts.unverified ? `, ${counts.unverified} non vérifié(s)` : ''}${counts.failed ? `, ${counts.failed} en échec` : ''}${counts.blocked ? `, ${counts.blocked} bloqué(s)` : ''}${counts.crashed ? `, ${counts.crashed} en panne` : ''}`,
   ...criteria.map(c => `- ${c.id} : ${FR[c.status]}${c.kind === 'attente' ? ' — en attente des dépendances' : c.defect === 'environnement' ? " — défaut d'environnement" : c.alreadyIntegrated ? ' — déjà intégré, sauté' : ''}`),
   ...(integ.branch ? ['', `Branche d'intégration : ${integ.branch}`] : []),
+  '', `Notes partagées : ${SHARED_NOTES}`,
   ...(resumeOut ? ['', `Arrêt : ${resumeOut.why}`, `Reprendre : ${resumeOut.relaunch}`] : []),
   ...(reviewReady ? ['', 'Prochaine étape : la revue de la spec (spec-first:review).'] : []),
 ].join('\n')
@@ -1568,6 +1578,9 @@ return {
   check: checkLine,
   reviewReady,
   state: { file: `${ROOT}/${COPIES}/${SPEC_ID}--etat.md`, text: stateText },
+  // The spec's shared notes: the file the developers wrote in (it may not exist: nothing noted), and the prefix
+  // of the lines that wake the orchestrator.
+  notes: { file: SHARED_NOTES, wake: IMPORTANT },
   stopped,
   resume: resumeOut,
   testCommand,
