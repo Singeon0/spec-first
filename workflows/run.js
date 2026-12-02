@@ -311,6 +311,7 @@ const devSchema = (ids, checked = ids) => ({
       additionalProperties: false,
     },
     decisions: { type: 'array', items: { type: 'string' }, description: DECISIONS_RULE },
+    flaky: { type: 'array', items: { type: 'object', properties: { test: { type: 'string', description: 'the test, as the runner names it' }, proof: { type: 'string', description: 'its three runs alone: the command and each outcome. ' + PROOF_CAP } }, required: ['test', 'proof'] }, description: 'tests outside your changes that fail now and then; usually empty' },
     blocker: { type: 'string', description: BLOCKER_RULE },
   },
   required: ['workspace', 'branch', 'changed', 'files', 'summary', 'triage', 'selfCheck', 'decisions', 'blocker'],
@@ -416,6 +417,7 @@ const repairSchema = () => ({
     files: { type: 'array', items: { type: 'string' }, description: 'every file you created, modified or deleted, relative to the copy' },
     summary: { type: 'string', description: 'what you found and changed, in two or three sentences' },
     preexisting: { type: 'string', description: 'failures that fail the same way on the run\'s starting commit — not this run\'s — in one sentence; empty if none' },
+    flaky: { type: 'array', items: { type: 'object', properties: { test: { type: 'string', description: 'the test, as the runner names it' }, proof: { type: 'string', description: 'its three runs alone: the command and each outcome. ' + PROOF_CAP } }, required: ['test', 'proof'] }, description: 'tests outside this run\'s changes that fail now and then; usually empty' },
     decisions: { type: 'array', items: { type: 'string' }, description: DECISIONS_RULE },
     blocker: { type: 'string', description: BLOCKER_RULE },
   },
@@ -568,7 +570,11 @@ const COMMON_RULES = `Rules for everyone in this run:
 - Commit hooks: never read or change their configuration (core.hooksPath, .githooks, .git/hooks).
 ${EXCL_RULE ? `- ${EXCL_RULE}\n` : ''}- CLAUDE.md and the project's conventions apply as usual.`
 
-const FLAKY_RULE = `A test that fails now and then: never skip it, never add a sleep, never rerun it until it passes. Find the cause; not found → leave the test as it is and say so in your summary.`
+// A test that fails now and then, outside the developer's changes, is not his to explain (QualiSpectra
+// sprint7-demo: two unstable tests of the project cost about 3 h on one criterion — two developments of 32 and
+// 73 min, two testers): three runs alone, quoted in "flaky", and the work goes on; the review proves at the
+// base commit that it fails before the spec, and reports it to the owner.
+const FLAKY_RULE = `A test that fails now and then: never skip it, never add a sleep, never rerun it until it passes. It is in your changes, or exercises code you changed → find the cause; not found → leave the test as it is and say so in your summary. It is outside them (your diff touches neither the test nor the code it exercises) → not yours, no search for its cause: run it alone three times, give the test and those outcomes in "flaky", leave it as it is and go on — none of your checks waits for it; a suite red on nothing but such tests → your check stands on the rest: its verdict line and those tests quoted in the evidence.`
 const HOOK_RULE = `Commit hooks always run: never bypass them (--no-verify). A hook fails because of your changes → fix the cause. It fails for a reason outside your changes → a "${TECH}" blocker, the cause in a few French words.`
 // No maintainer reads the diff during the run any more: the rule that protected the tests (1.10.0) now
 // reaches whoever writes code, and the review's maintenance reviewer still checks it.
@@ -698,6 +704,9 @@ Your previous round changed nothing and returned no blocker, yet these criteria 
 // it — from git, not from the cache — which criteria an earlier attempt already merged: those are skipped.
 const PASSING = ['validated', 'unverified']
 const decisions = []
+// Tests outside the run's changes that a developer saw fail now and then: reported, never chased.
+const flaky = []
+const addFlaky = (xs, ids) => { for (const x of xs || []) { const test = String((x && x.test) || '').trim(); if (!test) continue; const f = flaky.find(y => y.test === test); if (f) { for (const id of ids) if (!f.criteria.includes(id)) f.criteria.push(id) } else flaky.push({ test, proof: String(x.proof || '').trim().slice(0, 500), criteria: [...ids] }) } }
 const integ = { where: '', branch: '', reused: false, setAside: '', mergeAborted: false, uncommitted: [] } // the integration copy, before any group starts
 let integFailed = '' // why no integration copy could be made: every group is then blocked
 let suiteMissing = false
@@ -999,6 +1008,7 @@ ${COMMON_RULES}`
       }
       for (const id of ids) addFiles(id, dev.files)
       for (const d of dev.decisions || []) decisions.push(d)
+      addFlaky(dev.flaky, ids)
       const triage = Object.fromEntries((dev.triage || []).map(t => [String(t.id), `${t.kind}: ${t.why}`]))
       const selfOf = id => selfCheckOf(dev, id)
       // A self-check stands when it says « pass » and quotes what was run, or « not run » and names what
@@ -1404,7 +1414,8 @@ ${COMMON_RULES}`, { ...REPAIR, schema: repairSchema(), phase: SUITE_TITLE, label
       for (const id of broken) addFiles(id, rep.files)
       if (rep.blocker && !rep.changed) { suiteBlocker = String(rep.blocker); break }
       const pre = String(rep.preexisting || '').trim()
-      if (!rep.changed && !pre) {
+      addFlaky(rep.flaky, broken)
+      if (!rep.changed && !pre && !(rep.flaky || []).length) {
         nudge = IDLE_NOTE
         log(`Réparation de la batterie rapide essai ${n} — rien changé, nouvel essai`)
         continue
@@ -1538,6 +1549,18 @@ return {
   counts,
   blockers: groupResults.filter(r => r.blocker).map(r => ({ group: r.group, kind: r.kind || kindOf(r.blocker), question: r.blocker })),
   decisions: [...new Set(decisions)],
+  // Tests outside the run's changes that failed now and then for a developer: not chased, not a failure of
+  // their criteria — the review proves at the base commit that they fail before the spec.
+  flaky,
+  // The run's journal: rounds per criterion, how many passed on their first round, fusions and suite repairs.
+  journal: {
+    rounds: Object.fromEntries(criteria.filter(c => c.rounds != null).map(c => [c.id, c.rounds])),
+    firstRound: criteria.filter(c => c.rounds === 1 && PASSING.includes(c.status)).length,
+    reworked: criteria.filter(c => c.rounds > 1).map(c => c.id),
+    fusions: fusions.length,
+    suiteRepairs: finalCheck.repairs || 0,
+    flaky: flaky.length,
+  },
   outsideSpec: outside,
   outsideSpecMinor,
   fusions,

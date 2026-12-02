@@ -229,6 +229,34 @@ with those criteria. A publication criterion is one case of this rule —
 it depends on every other criterion — and comes back with the same
 `publish`.
 
+## Convergence, risk and what the spec did not break (1.15.0)
+
+Four rules added on 2/12/2026, after a 23-hour session and two write-ups of
+the Claude Code team (code review at scale; ambition and verification):
+
+- **An amendment gets a panel sized by its risk.** Criteria added or changed
+  after a review passed go through a run of their own, then a review with
+  `amendment: { since, criteria }`: the reviewers read only what changed
+  since the commit the earlier review judged — owner, reliability and
+  integration always; security, performance and usage where the change gives
+  them matter; all six when it is sensitive or large. The live testers take
+  the amended criteria and the ones the change reaches. The first review of a
+  spec always keeps its full panel.
+- **A failing test is sorted before anyone repairs it.** A red suite: each
+  failing test is run alone, then at the spec's base commit. Failing there
+  too → « antérieur à la spec » (`preexisting`): reported, never repaired,
+  never a failure of the review. During a run, a developer who meets a test
+  that fails now and then outside his changes reports it (`flaky`) and goes
+  on.
+- **After a repair, the judges judge the repair.** A finding already on
+  record is never taken twice; what a judge notices that the repair did
+  not cause is « tardif » (`late`): one line, reported, not repaired by this
+  review. A defect a judge proves is always repaired; a fixed one that comes
+  back is a regression, never a repeat.
+- **A journal.** The review's report says what each finding became, per
+  reviewer, and the rounds it took to pass; the time report adds a line when
+  the session sat idle, before the work, waiting for the owner's answer.
+
 ## The end
 
 A spec ends. Once the criteria pass, the result is committed locally

@@ -168,3 +168,20 @@ test('tests are protected: weakened tests are a defect, a flaky test is never wo
   assert.ok(testers.length > 0)
   for (const c of testers) assert.ok(c.prompt.includes('many generated inputs, not a few chosen examples'), c.label)
 })
+
+// 1.15.0 (2/12/2026): a test that fails now and then outside the developer's changes is reported, not chased
+// (QualiSpectra sprint7-demo: two unstable tests of the project cost about 3 h on one criterion).
+test('a flaky test outside the changes is reported in "flaky", never chased; inside them its cause is still looked for', () => {
+  for (const v of ['run, happy path', 'run, every verdict fails once']) {
+    const devs = variants[v].filter(c => c.phase === 'Développement')
+    for (const c of devs) {
+      assert.match(c.prompt, /It is outside them \(your diff touches neither the test nor the code it exercises\) → not yours, no search for its cause: run it alone three times, give the test and those outcomes in "flaky"/, c.label)
+      assert.match(c.prompt, /It is in your changes, or exercises code you changed → find the cause/, c.label)
+      const schema = JSON.parse(c.schemaText)
+      assert.ok(schema.properties.flaky, c.label)
+      assert.ok(!schema.required.includes('flaky'), c.label)
+    }
+  }
+  for (const c of variants['review, every verdict fails once'].filter(c => c.label.startsWith('Réparation essai')))
+    assert.match(c.prompt, /Outside them → not yours, no search for its cause: say so in your summary and go on/, c.label)
+})

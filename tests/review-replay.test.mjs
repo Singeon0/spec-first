@@ -51,6 +51,7 @@ const HOSTILE = '/etc/passwd; rm -rf x'
 // The suite is green every time; the helper finds tester 2's slice clear after each repair.
 function answer(prompt, o) {
   const l = o.label
+  if (l.startsWith('Origine des échecs')) return { results: o.schema.properties.results.items.properties.n.enum.map(n => ({ n, origin: 'spec', flaky: false, proof: 'fails in the copy, passes at the base' })) }
   if (l.startsWith('Préparation')) return ({ suiteReady: true, recorded: Object.fromEntries(o.schema.properties.recorded.required.map(n => [n, true])), launch: 'data', launchNote: '', reason: '' })
   if (/suite complète/i.test(l)) return { verdict: 'pass', key: 'full-abc', failures: [], note: '' }
   if (/rejeux des tranches/.test(l)) return { slices: Object.fromEntries(Object.keys(o.schema.properties.slices.properties).map(n => [n, { clear: true, failing: [], why: '' }])) }

@@ -579,6 +579,77 @@ def read_ledger(root, t0, t1, unread):
 
 # ---------------------------------------------------------------- main report
 
+HUMAN_SKIP = re.compile(r"^\s*<(?:system-reminder|local-command|command-name|command-message|task-notification|bash-|user-prompt-submit-hook)")
+ACTIVITY = ("user", "assistant")   # rows that show the session at work; queue, api and snapshot rows do not
+
+
+def is_human(j):
+    """A message the owner typed: a user row that is not a tool result, a hook, a summary or a harness note."""
+    if not isinstance(j, dict) or j.get("type") != "user":
+        return False
+    if j.get("isMeta") or j.get("isSidechain") or j.get("isCompactSummary") or j.get("isVisibleInTranscriptOnly"):
+        return False
+    kind = g(j, "origin", "kind")
+    if isinstance(kind, str) and kind != "human":
+        return False
+    c = g(j, "message", "content")
+    if isinstance(c, str):
+        return bool(c.strip()) and not HUMAN_SKIP.match(c)
+    if isinstance(c, list):
+        if any(isinstance(y, dict) and y.get("type") == "tool_result" for y in c):
+            return False
+        texts = [str(y.get("text") or "") for y in c if isinstance(y, dict) and y.get("type") == "text"]
+        return any(t.strip() and not HUMAN_SKIP.match(t) for t in texts)   # his text may follow a reminder block
+    return False
+
+
+def owner_wait(session, t0, unread):
+    """The decision wait before this workflow: how long the session sat idle until the owner's message that
+    came before its launch (his go, his answer to a question, his yes after a stop).
+
+    Read from the session's own transcript (<session>.jsonl, beside the session folder). Known when the time
+    report runs, right after the workflow. None when nothing can be read or he wrote nothing before it.
+    """
+    path = session.rstrip("/") + ".jsonl"
+    if t0 is None or not os.path.isfile(path):
+        return None
+    rows, _ = read_jsonl(path, unread, "transcription de la session")
+    if not rows:
+        return None
+    last, found, launches, working, direct = None, None, 0, False, {}
+    for j in rows:
+        t = first_ts(j)
+        if t is None or j.get("type") not in ACTIVITY or j.get("isSidechain"):
+            continue
+        if t >= t0:
+            break
+        if is_human(j):
+            # written while a workflow was at work (a mid-run message): the quiet before it was work, not a wait
+            found = None if last is None or working else {"minutes": mins(max(0.0, t - last)), "idleFrom": iso(last), "answerAt": iso(t)}
+            launches = 0
+        elif j.get("type") == "assistant":
+            for y in g(j, "message", "content", default=[]) or []:
+                if isinstance(y, dict) and y.get("type") == "tool_use" and (y.get("name") == "Workflow" or "tools.Workflow(" in tool_text(y.get("name"), y.get("input"))):
+                    launches += 1
+                    working = True
+                    if y.get("name") == "Workflow":
+                        direct[y.get("id")] = t
+        else:   # a harness row: the workflow's end — its notification, or the result of a call that waited for
+                # it (a launch in the background is acknowledged within seconds)
+            c = g(j, "message", "content")
+            if "task-notification" in (c if isinstance(c, str) else json.dumps(c, ensure_ascii=False)):
+                working = False
+            for y in c if isinstance(c, list) else []:
+                if isinstance(y, dict) and y.get("type") == "tool_result" and y.get("tool_use_id") in direct and t - direct[y.get("tool_use_id")] >= 60:
+                    working = False
+        last = t
+    if launches > 1:   # another workflow ran since his message: that wait belongs to its report, not to this one
+        return None
+    if found:
+        found["note"] = "temps sans aucune activité de la session avant le dernier message du propriétaire qui précède ce workflow"
+    return found
+
+
 def find_wf(session, wf, unread):
     p = os.path.join(session, "workflows", wf + ".json")
     sub = os.path.join(session, "subagents", "workflows", wf)
@@ -864,6 +935,7 @@ def build(session, wf, project=None, spec=None):
                  "declaredLastLegMinutes": mins(declared / 1000.0) if isinstance(declared, (int, float)) else None,
                  "note": "minutes = somme des étapes, du premier début d'agent à la dernière fin d'agent de chaque étape"},
         "phases": phases, "agents": out_agents, "concurrency": conc, "suites": suites, "criticalPath": crit,
+        "ownerWait": owner_wait(session, t0 if timed else None, unread),
         "unread": unread.items,
     }
     if not timed:
@@ -943,6 +1015,9 @@ def summary(r):
         parts.append("%s (essai 2 ou plus) pour %s"
                      % (nb(len(retries), "agent refait", "agents refaits"), fr_min(sum(a["minutes"] for a in retries) * 60)))
     l3 = "Ce qui a tourné plusieurs fois : " + " ; ".join(parts) + "."
+    ow = r.get("ownerWait")
+    if ow and (ow.get("minutes") or 0) >= 5:   # a fourth line only when the session really sat waiting on him before this work
+        return [l1, l2, l3, "Attente de ta réponse : %s sans activité avant ce travail, jusqu'à ton message." % fr_min(ow["minutes"] * 60)]
     return [l1, l2, l3]
 
 

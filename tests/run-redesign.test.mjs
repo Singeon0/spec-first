@@ -457,3 +457,21 @@ test('a stopped run says to relaunch with the same args, never resumeFromRunId',
     assert.match(result.state.text, /Reprendre : .*sans resumeFromRunId/)
   } finally { delete globalThis.budget }
 })
+
+// 1.15.0 (2/12/2026): what a developer reports as flaky goes up in the report, with the criteria that met it; the
+// run's journal counts the rounds.
+test('flaky tests reported by developers go up once, with their criteria; the journal counts rounds', async () => {
+  const dev = (id, extra) => ({ workspace: ROOT + '/.spec-first/copies/g' + id + '/wt', branch: 'b' + id, changed: true, files: ['a' + id + '.py'], summary: 's', triage: [], selfCheck: { [id]: { status: 'pass', evidence: 'pytest tests/test_a.py: 1 passed' } }, decisions: [], blocker: '', ...extra })
+  const FLAKY = { test: 'tests/test_apps.py::test_two_apps', proof: 'alone, three runs: passed, failed (port in use), passed' }
+  const { result } = await play({ dependsOn: {} }, c => {
+    if (c.phase !== 'Développement') return undefined
+    for (const id of ['2', '4']) if (c.prompt.includes('Your criteria:\n<criteria>\n<criterion id="' + id + '">')) return dev(id, { flaky: [FLAKY] })
+    return undefined
+  })
+  assert.deepEqual(result.flaky.map(f => [f.test, f.criteria.slice().sort()]), [[FLAKY.test, ['2', '4']]])
+  assert.equal(result.journal.flaky, 1)
+  assert.equal(result.journal.firstRound, 4)
+  assert.deepEqual(result.journal.reworked, [])
+  assert.equal(result.counts.failed, 0)
+  assert.equal(result.reviewReady, true)
+})

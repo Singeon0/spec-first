@@ -30,6 +30,7 @@ const base = (extra = {}) => ({ specPath: ROOT + '/docs/specs/demo.md', projectR
 // Every agent answers « all good » unless the scenario says otherwise (answer returns undefined → default).
 function standard(prompt, o) {
   const l = o.label
+  if (l.startsWith('Origine des échecs')) return { results: o.schema.properties.results.items.properties.n.enum.map(n => ({ n, origin: 'spec', flaky: false, proof: 'fails in the copy, passes at the base' })) }
   if (l.startsWith('Préparation')) return { suiteReady: true, recorded: Object.fromEntries(o.schema.properties.recorded.required.map(n => [n, true])), launch: 'data', launchNote: '', reason: '', workspace: ROOT + '/.spec-first/copies/demo--revue-x/wt', branch: 'spec-first-demo--revue-x' }
   if (/suite (complète|rapide)/i.test(l)) return { verdict: 'pass', key: 'full-abc', failures: [], note: '' }
   if (/rejeux des tranches/.test(l)) return { slices: Object.fromEntries(Object.keys(o.schema.properties.slices.properties).map(n => [n, { clear: true, failing: [], why: '' }])) }
@@ -172,7 +173,9 @@ test('a failing test is a blocking defect of its criterion; the suite runs again
   assert.ok(repair.prompt.includes('test en échec : test_export'))
   assert.match(repair.prompt, /never the full suite — it runs again after you, through the same script/)
   assert.ok(repair.prompt.includes('`cd "' + W + '" && "' + BIN + '" quick`'), 'the quick suite through the script')
-  assert.deepEqual(by(/suite complète/i).map(c => c.label.replace(/ \(.*/, '')), ['Suite complète', 'Après réparation 1 — suite complète', 'Après réparation 2 — suite complète'])
+  assert.deepEqual(by(/^(Suite complète|Après réparation \d — suite complète)/).map(c => c.label.replace(/ \(.*/, '')), ['Suite complète', 'Après réparation 1 — suite complète', 'Après réparation 2 — suite complète'])
+  // Its origin is asked once: a test sorted as the spec's own is not sorted again.
+  assert.equal(by(/^Origine des échecs/).length, 1)
   // Criterion 2's tester replays it too, beside the suite.
   assert.equal(by(/^Après réparation 1 — testeur 1/).length, 1)
   assert.deepEqual(r.suite.runs.map(x => x.verdict), ['fail', 'fail', 'pass'])

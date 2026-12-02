@@ -224,3 +224,61 @@ test('in a REPL call only its shell calls count, never edit(), write(), strings 
   assert.match(stdout, /suite de tests complète lancée 1 fois/)
   assert.match(stdout, /en moyenne 1,0 agent au travail/)
 })
+
+// 1.15.0 (2/12/2026): the decision wait — how long the session sat idle before the owner's message that came
+// before this workflow. Read from the session's own transcript, beside the session folder; known when the
+// report runs, right after the workflow.
+test('the wait for the owner before the workflow: a fourth line; rows that are not his, or not activity, do not count', () => {
+  const human = (s, content, extra = {}) => ({ type: 'user', timestamp: at(s), message: { role: 'user', content }, ...extra })
+  const launch = s => use(s, 'w' + s, 'Workflow', { name: 'spec-first:review' })
+  const bilan = rows => {
+    const { dir, s } = session()
+    if (rows) writeFileSync(s + '.jsonl', rows.map(l => JSON.stringify(l)).join('\n') + '\n')
+    const out = join(dir, 'b.json')
+    const p = run([s, WF, '--out', out])
+    assert.equal(p.status, 0, p.stderr)
+    return { r: JSON.parse(readFileSync(out, 'utf8')), p, raw: readFileSync(out, 'utf8') }
+  }
+  // The orchestrator stops on a question 2 h before the workflow; the owner answers, the workflow starts (0 s).
+  {
+    const { r, p, raw } = bilan([say(-7300), human(-100, 'oui ' + ADDRESS), launch(-60), say(-50), human(5000, 'merci')])
+    assert.equal(r.ownerWait.minutes, 120)
+    assert.equal(r.summary.length, 4)
+    assert.match(r.summary[3], /^Attente de ta réponse : 120 min sans activité avant ce travail/)
+    assert.ok(!p.stdout.includes(ADDRESS) && !raw.includes(ADDRESS))
+  }
+  // His text behind a reminder block is his; a compaction summary, a meta row, a tool result and a command row are not;
+  // rows that are not activity (queue, api, snapshots) do not shorten the wait.
+  {
+    const rows = [say(-7300),
+      { type: 'queue-operation', timestamp: at(-110) }, { type: 'file-history-snapshot', timestamp: at(-105) },
+      human(-100, [{ type: 'text', text: '<system-reminder>context</system-reminder>' }, { type: 'text', text: 'vas-y' }]),
+      launch(-60),
+      human(-55, 'This session is being continued…', { isCompactSummary: true }), human(-54, 'note', { isMeta: true }),
+      result(-53, 'w-60', 'launched'), human(-52, '<local-command-stdout>x</local-command-stdout>')]
+    assert.equal(bilan(rows).r.ownerWait.minutes, 120)
+  }
+  // Another workflow ran since his message: the wait belongs to that one's report.
+  assert.equal(bilan([say(-7300), human(-5000, 'go'), launch(-4900), say(-200), launch(-60)]).r.ownerWait, null)
+  // A message he wrote while a workflow was at work (« où en est-on ? ») is no wait: the quiet before it was the run.
+  {
+    const note = s => human(s, '<task-notification>workflow completed</task-notification>')
+    const midRun = [say(-9100), human(-9000, 'go'), launch(-8990), result(-8985, 'w-8990', 'started in background'), say(-8980),
+      human(-4000, 'où en est-on ?'), say(-3990), note(-120), say(-100), launch(-60)]
+    assert.equal(bilan(midRun).r.ownerWait, null)
+    // the run ended, a question was asked, he answered two hours later: that one is a wait
+    const after = [say(-9100), human(-9000, 'go'), launch(-8990), note(-7400), say(-7300), human(-100, 'oui'), launch(-60)]
+    assert.equal(bilan(after).r.ownerWait.minutes, 120)
+    // a call that waited for its workflow (its result comes minutes later) ended it too
+    const waited = [say(-9100), human(-9000, 'go'), launch(-8990), result(-7400, 'w-8990', 'done'), say(-7300), human(-100, 'oui'), launch(-60)]
+    assert.equal(bilan(waited).r.ownerWait.minutes, 120)
+  }
+  // No session transcript, nothing from him before the workflow, or an answer within minutes: three lines.
+  assert.equal(bilan(null).r.ownerWait, null)
+  assert.equal(bilan([say(-300), launch(-60), human(4000, 'ok')]).r.ownerWait, null)
+  {
+    const { r } = bilan([say(-300), human(-180, 'go'), launch(-60)])
+    assert.equal(r.ownerWait.minutes, 2)
+    assert.equal(r.summary.length, 3)
+  }
+})

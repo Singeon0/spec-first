@@ -23,6 +23,7 @@ const RED = CI('code', [{ id: '2', proof: 'test:integration fails on test_two_ap
 
 function standard(prompt, o) {
   const l = o.label
+  if (l.startsWith('Origine des échecs')) return { results: o.schema.properties.results.items.properties.n.enum.map(n => ({ n, origin: 'spec', flaky: false, proof: 'fails in the copy, passes at the base' })) }
   if (l.startsWith('Préparation')) return { suiteReady: true, recorded: Object.fromEntries(o.schema.properties.recorded.required.map(n => [n, true])), launch: 'data', launchNote: '', reason: '' }
   if (/rejeux des tranches/.test(l)) return { slices: Object.fromEntries(Object.keys(o.schema.properties.slices.properties).map(n => [n, { clear: true, failing: [], why: '' }])) }
   if (l.startsWith('Testeur ')) return { verdicts: Object.fromEntries(Object.keys(o.schema.properties.verdicts.properties).map(id => [id, { verdict: 'pass', proof: 'seen' }])), findings: [], outsideSpec: [] }

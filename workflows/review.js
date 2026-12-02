@@ -1,7 +1,7 @@
 export const meta = {
   name: 'review',
   description: 'spec-first review, once per spec, separate from the development run: six reviewers in xhigh, each with one angle (owner, reliability, security, performance, integration and maintenance, usage), reading the whole spec and every commit of it, and live testers in xhigh — one per slice of about eight criteria, two to six, in parallel, each with its own ports, its own instance of the result and data folder (from one launch recipe the preparation writes) and its own isolated browser context — who run the real result and drive it with Chrome DevTools along user journeys covering every criterion; the full suite (else the quick one) run by a suite agent of its own through the project\'s suite script, whose ledger never runs the same suite twice on one tree; duplicates merged, unproven leads tried live in parallel by the tester of their slice; one developer repairs every proven blocking or major defect in one batch, re-judged by the reviewer that raised each one, by the testers of the slices the repair touches (their replay scripts first, live where one fails or the repair reaches) while the other slices replay their scripts, and by the full suite again — three repair rounds at most; then, only if the owner authorized it with his go, the external actions he listed (push, merge request, CI, merge, tag, release), checked from outside: a commit the remote already has is never pushed again, and nothing local runs again after an external wait. Opus only: xhigh for the reviewers, testers, repair and publication tester, high for everything else',
-  whenToUse: 'Called by the spec-first skill once every criterion of the spec passed the development runs (spec-first:run), or alone when the owner asks for a review. Needs <projectRoot>/.spec-first/bin/suite (the plugin\'s scripts/suite, executable): missing → the review stops at once, stoppedKind « suite-missing » and install (the path): install it, then a new review with the same args, without resumeFromRunId. Every stop returns the whole report; stoppedKind says why: budget, agents, suite-missing, preparation, copy. args: { specPath, projectRoot, baseCommit, criteria: [{ id, text }], specBrief?, workspace?, branch?, testCommand?, quickTestCommand?, heavy?: { [id]: command }, setupCommand?, subdir?, journeys?: [[ids]], exclusive?: [string] | { [resource]: [ids] }, publish?: { actions: string, criteria: [ids] }, focus?: [{ id?, reviewer, finding }], waitRound?: number, waitAt?: { [read]: number }, waitCheck?: string, suiteRetry?: number, budget?: number } with absolute paths (profil: accepted and ignored — one profile). baseCommit: the commit the spec started from (the baseCommit of its first run) — every reviewer reads the whole diff from it. criteria: every criterion of the spec. journeys: the testers\' slices, one tester each (six at most, every criterion in exactly one) — omitted → contiguous slices of about eight criteria in the order of criteria, two to six testers. exclusive: a browser is never one (dropped). workspace + branch: where the result lives — the run report\'s result.worktree and result.branch when result.in is "integration"; omitted → a review copy is made from the project\'s HEAD (commit the work first). Repairs are committed on that branch, never on the owner\'s. focus: a targeted re-review after a criterion was relaunched in a development run — only the reviewers named judge again, only those findings, plus a live replay by the testers; no full panel — the report\'s focus field gives it ready-made for every open defect. A remote pipeline, a registry, a human review still running → returns « waiting »: resume with resumeFromRunId, the same args, and waitRound, waitAt and waitCheck from the report. A suite neither green nor red after its agent\'s own remedies → suite.block (cause, unblock): once unblocked, resume with resumeFromRunId, the same args and suiteRetry from it. An agent that never answered (a reviewer, a tester, the suite) → silent: resume with resumeFromRunId and the same args. budget: output tokens, the review stops cleanly before it. Not for a bare slash-command call without args: tell the user to run /spec-first instead.',
+  whenToUse: 'Called by the spec-first skill once every criterion of the spec passed the development runs (spec-first:run), or alone when the owner asks for a review. Needs <projectRoot>/.spec-first/bin/suite (the plugin\'s scripts/suite, executable): missing → the review stops at once, stoppedKind « suite-missing » and install (the path): install it, then a new review with the same args, without resumeFromRunId. Every stop returns the whole report; stoppedKind says why: budget, agents, suite-missing, preparation, copy. args: { specPath, projectRoot, baseCommit, criteria: [{ id, text }], specBrief?, workspace?, branch?, testCommand?, quickTestCommand?, heavy?: { [id]: command }, setupCommand?, subdir?, journeys?: [[ids]], exclusive?: [string] | { [resource]: [ids] }, publish?: { actions: string, criteria: [ids] }, focus?: [{ id?, reviewer, finding }], amendment?: { since, criteria: [ids] }, waitRound?: number, waitAt?: { [read]: number }, waitCheck?: string, suiteRetry?: number, budget?: number } with absolute paths (profil: accepted and ignored — one profile). baseCommit: the commit the spec started from (the baseCommit of its first run) — every reviewer reads the whole diff from it. criteria: every criterion of the spec. journeys: the testers\' slices, one tester each (six at most, every criterion in exactly one) — omitted → contiguous slices of about eight criteria in the order of criteria, two to six testers. exclusive: a browser is never one (dropped). workspace + branch: where the result lives — the run report\'s result.worktree and result.branch when result.in is "integration"; omitted → a review copy is made from the project\'s HEAD (commit the work first). Repairs are committed on that branch, never on the owner\'s. focus: a targeted re-review after a criterion was relaunched in a development run — only the reviewers named judge again, only those findings, plus a live replay by the testers; no full panel — the report\'s focus field gives it ready-made for every open defect. amendment: criteria added or changed after a review of this spec passed, once a run developed them — since: the commit that review judged, criteria: their ids; the panel then follows the risk of the change: the reviewers read only what changed since, three angles always (owner, reliability, integration), security, performance and usage where the change gives them matter, all six when it is sensitive or large; the live testers take the amended criteria and the ones the change reaches, the others keep their verdict; never with focus, never for a first review. A red suite: each failing test is sorted once at baseCommit — failing there too → the report\'s preexisting, never repaired, never a failure of the review. After a repair the judges judge the repair only: a finding on record is never taken twice, and what a judge notices that the repair did not cause → one line in the report\'s late, not repaired. journal: what each finding became and the rounds it took. A remote pipeline, a registry, a human review still running → returns « waiting »: resume with resumeFromRunId, the same args, and waitRound, waitAt and waitCheck from the report. A suite neither green nor red after its agent\'s own remedies → suite.block (cause, unblock): once unblocked, resume with resumeFromRunId, the same args and suiteRetry from it. An agent that never answered (a reviewer, a tester, the suite) → silent: resume with resumeFromRunId and the same args. budget: output tokens, the review stops cleanly before it. Not for a bare slash-command call without args: tell the user to run /spec-first instead.',
   phases: [
     { title: 'Préparation', detail: 'one Opus high agent checks the suite script, resets it and records the test commands, makes the review copy when none is given, and writes the launch recipe every tester shares (each its own data folder, or its own checkout)' },
     { title: 'Revue', detail: 'six reviewers in xhigh, one angle each, on the whole spec and every commit; live testers in xhigh, one per slice of about eight criteria (two to six), in parallel, each in its own isolated browser context; a suite agent (high) runs the full suite once through the suite script' },
@@ -122,8 +122,38 @@ const locksFor = cids => RESOURCES.filter(r => RES_MAP[r].some(id => cids.includ
 // (QualiSpectra: tester 1 alone 83 min of panel; studio: two testers in series, 169 min). A slice is
 // contiguous in the order of criteria — neighbours usually share a screen and a journey — or one of the
 // caller's journeys.
+// amendment: a change of scope after the spec was reviewed — criteria added or reworded, then developed by a
+// run. The panel follows the risk of that change, not the size of the spec (the owner's decision, 2/12/2026;
+// QualiSpectra sprint7-demo: five amended criteria got the panel of all 52, 2 h 56 of review): the reviewers
+// read only what changed since the commit the earlier review judged, three angles always (owner,
+// reliability, integration), the three others only where the preparation finds their matter in the change —
+// all six when it is sensitive or large; the live testers take the amended criteria and the ones the change
+// reaches, the others keep the earlier review's verdict. The first review of a spec is never an amendment.
+let AMEND = null
+if (input.amendment != null) {
+  const a = input.amendment
+  const aids = a && typeof a === 'object' && Array.isArray(a.criteria) ? [...new Set(a.criteria.map(String))] : []
+  if (!a || typeof a !== 'object' || !HASH.test(String(a.since || '')) || !aids.length || aids.some(id => !byId[id])) {
+    return { error: 'args.amendment must be { since: "the commit the earlier review of this spec judged", criteria: [ids of the criteria added or changed since] } — ids among args.criteria.' }
+  }
+  if (input.focus != null) return { error: 'args.amendment and args.focus do not go together: focus re-judges findings of a review, amendment reviews criteria added or changed after it.' }
+  if (BASE.startsWith(String(a.since)) || String(a.since).startsWith(BASE)) return { error: 'args.amendment.since is the base commit of the spec: nothing was reviewed before it — since is the commit the earlier review judged (the tip of the result branch then); a first review takes no amendment.' }
+  if (aids.length >= CRITERIA.length) return { error: 'args.amendment lists every criterion of the spec: that is a first review, not an amendment — call the review without amendment (the full panel).' }
+  AMEND = { since: String(a.since), ids: CRITERIA.map(c => c.id).filter(id => aids.includes(id)) }
+  if (input.journeys != null) log('journeys ignoré : une revue d\'avenant découpe elle-même les critères modifiés.')
+}
+const AMEND_ALWAYS = ['owner', 'reliability', 'integration']
+const AMEND_FILES = 30 // an amendment changing more files, or more lines, gets all six reviewers
+const AMEND_LINES = 1000
 let SLICES
-if (input.journeys != null) {
+if (AMEND) {
+  const cs = AMEND.ids.map(id => byId[id])
+  const k = Math.min(cs.length, Math.max(1, Math.min(6, Math.ceil(cs.length / 8))))
+  const size = Math.floor(cs.length / k)
+  const extra = cs.length % k
+  SLICES = []
+  for (let i = 0, at = 0; i < k; i++) { const n = size + (i < extra ? 1 : 0); SLICES.push(cs.slice(at, at + n)); at += n }
+} else if (input.journeys != null) {
   const js = Array.isArray(input.journeys) ? input.journeys.map(j => (Array.isArray(j) ? j : [j]).map(String)).filter(j => j.length) : []
   const flat = js.flat()
   const unknown = flat.filter(id => !byId[id])
@@ -140,7 +170,7 @@ if (input.journeys != null) {
   SLICES = []
   for (let i = 0, at = 0; i < k; i++) { const n = size + (i < extra ? 1 : 0); SLICES.push(CRITERIA.slice(at, at + n)); at += n }
 }
-const N_TESTERS = SLICES.length
+let N_TESTERS = SLICES.length
 if (input.testers != null) log('testers ignoré : un testeur par tranche d\'environ huit critères (deux à six), ou par élément de journeys.')
 const WAIT_ROUND = Math.max(0, Math.floor(Number(input.waitRound) || 0))
 // waitAt: { CI read name: the resume round that re-reads it live } — only the reads that were waiting
@@ -183,6 +213,7 @@ const REVIEWERS = {
   },
 }
 const REVIEWER_KEYS = Object.keys(REVIEWERS)
+let PANEL_KEYS = REVIEWER_KEYS // the reviewers of this review's panel: all six, fewer only for an amendment
 const labelOf = k => REVIEWERS[k] ? REVIEWERS[k].label : k.startsWith('tester') ? `testeur${N_TESTERS > 1 && /^tester-\d+$/.test(k) ? ` ${k.split('-')[1]}` : ''}` : k === 'ci' ? 'CI' : k === 'suite' ? SUITE_LABEL : k
 
 // Any name a report or an agent may give a source → its key; '' when unknown.
@@ -427,7 +458,8 @@ const REJUDGE_SCHEMA = {
         required: ['n', 'fixed', 'proof'],
       },
     },
-    newDefects: { type: 'array', items: FINDING, description: 'only what the repair itself broke, proven' },
+    newDefects: { type: 'array', items: FINDING, description: 'only what the repair itself broke, proven: something that held before it and fails because of a change it made' },
+    late: { type: 'array', items: { type: 'string' }, description: 'what you notice now that the repair did not cause — it was there at the panel: one line each (the criterion, the place), no reproduction; usually empty' },
   },
   required: ['results', 'newDefects'],
 }
@@ -454,9 +486,25 @@ const prepSchema = (names, copy) => ({
     launchNote: { type: 'string', description: 'one line: how the recipe isolates each instance, or why it failed' },
     reason: { type: 'string', description: 'the suite script or a recording failed, or the copy could not be made: what, in a few French words; otherwise empty — never for the recipe' },
     ...(copy ? { workspace: { type: 'string' }, branch: { type: 'string' } } : {}),
+    ...(AMEND ? { amendment: AMEND_SCHEMA } : {}),
   },
-  required: ['suiteReady', 'recorded', 'launch', 'launchNote', 'reason', ...(copy ? ['workspace', 'branch'] : [])],
+  required: ['suiteReady', 'recorded', 'launch', 'launchNote', 'reason', ...(copy ? ['workspace', 'branch'] : []), ...(AMEND ? ['amendment'] : [])],
 })
+// The amendment's risk, read by the preparation in the change itself: facts, never a judgement. They decide
+// the panel — the tier comes from the change, not from who made it.
+const AMEND_SCHEMA = {
+  type: 'object',
+  properties: {
+    files: { type: 'integer', description: 'files changed since the earlier review (git diff --shortstat)' },
+    lines: { type: 'integer', description: 'lines added plus lines removed' },
+    sensitive: { type: 'string', description: 'empty, or what in the change is sensitive, in a few words: authentication, permissions or sessions, payment, secrets, deletion or migration of stored data, CI or release configuration, a dependency added or upgraded' },
+    security: { type: 'string', description: 'empty, or in one line what the change gives a security reviewer to judge: input reaching a query, a shell, a file path or HTML; an access rule; a token or a secret' },
+    performance: { type: 'string', description: 'empty, or in one line what it gives a performance reviewer: a loop over data, a query, a hot path, a payload, a page load' },
+    usage: { type: 'string', description: 'empty, or in one line what it gives a usage reviewer: something users see or call — a screen, a wording, an error message, a public API, a CLI, its documentation' },
+    reached: { type: 'array', items: { type: 'string', enum: ids }, description: 'criteria outside the amendment whose behaviour the change can reach: a changed file on their path. Empty when it reaches none' },
+  },
+  required: ['files', 'lines', 'sensitive', 'security', 'performance', 'usage', 'reached'],
+}
 const SUITE_SCHEMA = {
   type: 'object',
   properties: {
@@ -538,7 +586,9 @@ ${W ? 3 : 4}. The launch recipe ${HARNESS}/launch.sh <port> <data folder>: up to
 - the result cannot keep its data outside the project folder (paths fixed in its code) → the recipe gives each data folder its own checkout at the copy's commit — \`git -C ${COPY_AT} worktree add --detach <data folder>/wt HEAD\` when absent, else \`git -C <data folder>/wt checkout --detach\` to the copy's HEAD —, prepared once (${PREPARE.replace(/\.$/, '')}), and starts from there: launch "checkout".
 - the recipe never installs anything in the copy: the copy is prepared once, here.
 - the result is not a server or an app (a library, a CLI) → no recipe: launch "none". No working recipe after one honest try → launch "failed", why in launchNote: the review goes on without it.
-${portRule(0)}
+${AMEND ? `${W ? 4 : 5}. The amendment's risk, in "amendment" — facts read in the change, you judge no defect. This review is an amendment: criteria ${AMEND.ids.join(', ')} were added or changed after the spec was reviewed at commit ${AMEND.since}. Read \`git -C ${COPY_AT} diff --shortstat ${AMEND.since}\` (files, lines = insertions + deletions), \`git -C ${COPY_AT} diff --stat ${AMEND.since}\` and the diff itself, once. Then: "sensitive" — what in it is sensitive, if anything (authentication, permissions or sessions, payment, secrets, deletion or migration of stored data, CI or release configuration, a dependency added or upgraded); "security", "performance", "usage" — for each, one line naming what the change gives that reviewer to judge, empty when it gives nothing (in doubt, name it); "reached" — the criteria below, outside the amendment, whose behaviour a changed file can reach (grep where the changed code is used), empty when none.
+${list(CRITERIA.filter(c => !AMEND.ids.includes(c.id)), 'other_criteria')}
+` : ''}${portRule(0)}
 
 ${COMMON_RULES}`, { ...HELPER, schema: prepSchema(RECORD_NAMES, !W), phase: 'Préparation', label: `Préparation — script de suite${W ? '' : ', copie de revue'} et recette de lancement (${HELPER.model} ${HELPER.effort})` })
 if (!prep) halt('preparation', "l'agent de préparation n'a pas répondu, deux fois : relancer la revue avec resumeFromRunId et les mêmes args")
@@ -555,8 +605,46 @@ else {
   LAUNCH_NOTE = String(prep.launchNote || '').trim().slice(0, 300)
   if (LAUNCH_MODE === 'failed') log(`Recette de lancement : aucune (${LAUNCH_NOTE || 'cause inconnue'}) — chaque testeur lance le résultat à sa façon, dans son propre dossier de données`)
 }
-const changes = `The whole spec's changes: \`git -C ${W} log --oneline ${BASE}..HEAD\` (every commit) and \`git -C ${W} diff ${BASE}\` (the spec file is not part of the change). Read the files around them as needed.`
-if (!stopped) log(`${FOCUS.length ? 'Revue ciblée' : 'Revue'} de ${SPEC_ID} : ${FOCUS.length ? `${FOCUS.length} constat(s) à rejuger` : `${REVIEWER_KEYS.length} relecteurs et ${N_TESTERS} ${plural(N_TESTERS, 'testeur', 'testeurs')} en conditions réelles (tranches ${SLICES.map(cs => cs.map(c => c.id).join(',')).join(' · ')})${SUITE_NAME ? `, la ${SUITE_LABEL} par le script de suite` : ''}`}, ${REVIEWER.model} ${REVIEWER.effort} — ${CRITERIA.length} critère(s)`)
+const testerKey = i => `tester-${i + 1}`
+const testerOf = {}
+SLICES.forEach((cs, i) => cs.forEach(c => { testerOf[c.id] = testerKey(i) }))
+// An amendment: a criterion outside its slices has no tester of its own — a finding on it is replayed by the first.
+if (AMEND) for (const c of CRITERIA) if (!testerOf[c.id]) testerOf[c.id] = testerKey(0)
+// An amendment's panel: three angles always; security, performance and usage where the preparation named
+// their matter; all six when the change is sensitive, large, or was not read at all.
+let amendment = null
+if (AMEND) {
+  const t = prep && prep.amendment && typeof prep.amendment === 'object' ? prep.amendment : null
+  const files = t ? Math.max(0, Math.floor(Number(t.files) || 0)) : 0
+  const lines = t ? Math.max(0, Math.floor(Number(t.lines) || 0)) : 0
+  const sensitive = t ? String(t.sensitive || '').trim() : ''
+  const full = !t ? 'le changement n\'a pas pu être lu' : sensitive ? `changement sensible : ${sensitive}` : files > AMEND_FILES || lines > AMEND_LINES ? `changement large : ${files} fichier(s), ${lines} ligne(s)` : ''
+  const matter = Object.fromEntries(['security', 'performance', 'usage'].map(k => [k, t ? String(t[k] || '').trim() : '']))
+  PANEL_KEYS = full ? REVIEWER_KEYS : REVIEWER_KEYS.filter(k => AMEND_ALWAYS.includes(k) || matter[k])
+  // A change nobody could read may reach anything: every criterion is then tested live again.
+  const reached = !t ? CRITERIA.map(c => c.id).filter(id => !AMEND.ids.includes(id)) : Array.isArray(t.reached) ? [...new Set(t.reached.map(String))].filter(id => byId[id] && !AMEND.ids.includes(id)) : []
+  // The criteria the change reaches are tested live with the amended ones: the slices are cut again over both,
+  // one tester per eight or so.
+  if (reached.length) {
+    const cs = CRITERIA.filter(c => AMEND.ids.includes(c.id) || reached.includes(c.id))
+    const k = Math.min(cs.length, Math.max(1, Math.min(6, Math.ceil(cs.length / 8))))
+    const size = Math.floor(cs.length / k)
+    const extra = cs.length % k
+    SLICES = []
+    for (let i = 0, at = 0; i < k; i++) { const n = size + (i < extra ? 1 : 0); SLICES.push(cs.slice(at, at + n)); at += n }
+    N_TESTERS = SLICES.length
+    for (const c of CRITERIA) testerOf[c.id] = testerKey(0)
+    SLICES.forEach((s, i) => s.forEach(c => { testerOf[c.id] = testerKey(i) }))
+  }
+  amendment = { since: AMEND.since, criteria: AMEND.ids, reached, files, lines, full, reviewers: PANEL_KEYS.map(k => REVIEWERS[k].label), skipped: REVIEWER_KEYS.filter(k => !PANEL_KEYS.includes(k)).map(k => REVIEWERS[k].label), why: Object.fromEntries(Object.entries(matter).filter(([, v]) => v)) }
+}
+const AMEND_NOTE = AMEND ? `
+This review is an AMENDMENT to a spec already reviewed: criteria ${AMEND.ids.join(', ')} were added or changed after that review, which judged commit ${AMEND.since}. Judge what changed since — the amended criteria, and what the change does to the others. A problem in what the earlier review judged, that the amendment's changes neither introduce nor reach → "outsideSpec", never a finding.` : ''
+const changes = AMEND
+  ? `The amendment's changes: \`git -C ${W} log --oneline ${AMEND.since}..HEAD\` (every commit) and \`git -C ${W} diff ${AMEND.since}\` (the spec file is not part of the change). The whole spec's diff, for context only: \`git -C ${W} diff ${BASE}\`. Read the files around them as needed.`
+  : `The whole spec's changes: \`git -C ${W} log --oneline ${BASE}..HEAD\` (every commit) and \`git -C ${W} diff ${BASE}\` (the spec file is not part of the change). Read the files around them as needed.`
+if (!stopped && amendment) log(`Avenant : critères ${AMEND.ids.join(', ')} depuis ${AMEND.since.slice(0, 10)} — ${amendment.files} fichier(s), ${amendment.lines} ligne(s)${amendment.full ? ` ; panel complet (${amendment.full})` : amendment.skipped.length ? ` ; sans ${amendment.skipped.join(', ')} (rien à juger pour eux dans le changement)` : ''}${amendment.reached.length ? ` ; critères atteints, rejoués en réel : ${amendment.reached.join(', ')}` : ''}`)
+if (!stopped) log(`${FOCUS.length ? 'Revue ciblée' : AMEND ? 'Revue d\'avenant' : 'Revue'} de ${SPEC_ID} : ${FOCUS.length ? `${FOCUS.length} constat(s) à rejuger` : `${PANEL_KEYS.length} relecteurs et ${N_TESTERS} ${plural(N_TESTERS, 'testeur', 'testeurs')} en conditions réelles (tranches ${SLICES.map(cs => cs.map(c => c.id).join(',')).join(' · ')})${SUITE_NAME ? `, la ${SUITE_LABEL} par le script de suite` : ''}`}, ${REVIEWER.model} ${REVIEWER.effort} — ${CRITERIA.length} critère(s)`)
 
 // ---------------------------------------------------------------- remote CI, started at once
 const ci = { started: false, ref: '', mr: '', block: null, pending: null, runs: [] }
@@ -586,7 +674,8 @@ Branch ${BR} (copy ${W}) was pushed as ${ci.ref}${ci.mr ? `, merge request ${ci.
 2. Read that commit's pipeline once. Pending, running or not started → "running", with check = one read-only command printing its state.
 3. A job failed for a machine reason (disk full, no runner, timeout, network) → retry it once, "running"; already retried → "unavailable" with cause, job, runner, unblock.
 4. A job fails because of the code → "code": each failure, the criterion it hurts (ids: ${ids.join(', ')}) and the proof.
-5. All green → "passed".
+5. All green → "passed".${knownPre.size ? `
+Tests known to fail before this spec, proven at its base commit — not defects of the spec: ${[...knownPre.keys()].slice(0, 20).join(' · ')}. A job red on nothing but these → as a machine reason (step 3): retry it once; already retried → "unavailable", cause « test en échec avant la spec : <its name> », unblock « corriger ou isoler ce test, puis relancer le pipeline ».` : ''}
 Never merge, tag or publish. This prompt is the exception to the « never push » rule, for that push only.
 
 ${COMMON_RULES}`, { ...HELPER, schema: CI_SCHEMA, phase: settle ? 'Publication' : 'Réparation', label: `CI : lecture, ${name}${wr ? ` — reprise ${wr}` : ''} (${HELPER.model} ${HELPER.effort})` })
@@ -607,9 +696,6 @@ ${COMMON_RULES}`, { ...HELPER, schema: CI_SCHEMA, phase: settle ? 'Publication' 
 // ================================================================= 1. the panel
 const outsideSpec = []
 const decisions = []
-const testerKey = i => `tester-${i + 1}`
-const testerOf = {}
-SLICES.forEach((cs, i) => cs.forEach(c => { testerOf[c.id] = testerKey(i) }))
 const sliceOf = k => SLICES.findIndex((cs, i) => testerKey(i) === k) // tester-<n> → its slice, -1 for any other key
 // The suite agent: the one agent that waits for a suite. It starts with the panel and again after each
 // repair, beside the replays — the ledger makes an unchanged tree free (QualiSpectra: the first live tester
@@ -656,11 +742,11 @@ Criteria ${PUBLISH.ids.join(', ')} are publication criteria: their external part
 // The six prompts are the same text up to « YOUR ANGLE »: the angle comes last, so what the six share
 // is one identical prefix.
 function reviewerPrompt(key, extra) {
-  return `You are one of six independent reviewers of a spec's result, each with one angle — yours is at the end of this prompt — plus live testers who run the result in a browser. You do not see the others; do not try to agree with anyone. Find real problems from your angle and prove them — do not approve, do not summarise the work.
+  return `You are one of ${PANEL_KEYS.length === 6 ? 'six' : PANEL_KEYS.length} independent reviewers of a spec's result, each with one angle — yours is at the end of this prompt — plus live testers who run the result in a browser. You do not see the others; do not try to agree with anyone. Find real problems from your angle and prove them — do not approve, do not summarise the work.
 
 ${SPEC_LINE}
 ${list(CRITERIA)}
-The result lives in ${W} (branch ${BR}). ${changes}${pubNote}
+The result lives in ${W} (branch ${BR}). ${changes}${pubNote}${AMEND_NOTE}
 Tests: ${SUITE_NAME ? `never run a whole suite: an agent of its own runs the ${SUITE_EN} through the suite script. Its result, if you need it: \`${suiteAt(W, SUITE_NAME)}\` — read or joined, never a second run; RUNNING → go on without it.` : 'none given.'} You may run single tests, scripts and measurements of your own, from a fresh \`mktemp -d\` folder.
 Never use the browser tools: the live testers own the browser. Something only the browser can show → a "lead" written as a scenario they can try.
 Do not edit any tracked file under ${ROOT} or ${W}.
@@ -680,7 +766,7 @@ ${COMMON_RULES}
 
 YOUR ANGLE — ${REVIEWERS[key].label}
 ${REVIEWERS[key].brief}
-Your replay scripts are named ${key}-<n>.sh. ${portRule(10 + REVIEWER_KEYS.indexOf(key))}${LAUNCH_MODE === 'data' || LAUNCH_MODE === 'checkout' ? ` The result running, if you need it: \`${HARNESS}/launch.sh <port> ${DATA(key)}\` — never in the copy itself.` : ''}${extra ? `\n${extra}` : ''}`
+Your replay scripts are named ${AMEND ? 'avenant-' : ''}${key}-<n>.sh. ${portRule(10 + REVIEWER_KEYS.indexOf(key))}${LAUNCH_MODE === 'data' || LAUNCH_MODE === 'checkout' ? ` The result running, if you need it: \`${HARNESS}/launch.sh <port> ${DATA(key)}\` — never in the copy itself.` : ''}${extra ? `\n${extra}` : ''}`
 }
 
 function testerPrompt(i, cs, extra) {
@@ -691,7 +777,8 @@ function testerPrompt(i, cs, extra) {
 ${SPEC_LINE}
 Your criteria:
 ${list(cs)}
-${CRITERIA.length > cs.length ? `The other criteria go to another tester; you may cross them on a journey — report what you see.\n` : ''}The result lives in ${W} (branch ${BR}). ${changes}${pubNote}
+${CRITERIA.length > cs.length ? `${AMEND ? 'The other criteria keep the earlier review\'s verdict' : 'The other criteria go to another tester'}; you may cross them on a journey — report what you see.\n` : ''}The result lives in ${W} (branch ${BR}). ${changes}${pubNote}${AMEND_NOTE}${AMEND && cs.some(c => !AMEND.ids.includes(c.id)) ? `
+Criteria ${cs.filter(c => !AMEND.ids.includes(c.id)).map(c => c.id).join(', ')} are not amended: the change reaches them — replay their main path, live, and say whether they still hold.` : ''}
 ${extra || ''}
 How:
 1. Start your own instance of the result (its server, app or tool) on your own ports — never another tester's. ${launchRule(key)}
@@ -731,8 +818,71 @@ function suiteOutcome(stage, r) {
   suiteBlock = null
   if (r.verdict !== 'fail') return []
   const tag = `[${SUITE_LABEL}${run.key ? ` ${run.key}` : ''}]`
-  const ds = (r.failures || []).map(x => ({ criterion: byId[String(x.criterion)] ? String(x.criterion) : GENERAL, kind: 'defect', severity: 'blocking', title: `test en échec : ${String(x.test || '').slice(0, 80)}`, proof: `${tag} ${x.proof}`, from: 'suite' }))
+  const ds = (r.failures || []).map(x => ({ criterion: byId[String(x.criterion)] ? String(x.criterion) : GENERAL, kind: 'defect', severity: 'blocking', title: `test en échec : ${String(x.test || '').slice(0, 80)}`, proof: `${tag} ${x.proof}`, from: 'suite', test: String(x.test || '').trim() }))
   return ds.length ? ds : [{ criterion: GENERAL, kind: 'defect', severity: 'blocking', title: `${SUITE_LABEL} en échec`, proof: `${tag} ${run.note || 'voir son journal'}`, from: 'suite' }]
+}
+
+// Failing tests the spec did not break (the owner's decision, 2/12/2026; QualiSpectra sprint7-demo: two unstable
+// tests of the project, outside the spec, cost about 3 h on one criterion — each failure sent it back to a
+// developer). A red suite is sorted once, by one helper, before anything is repaired: each failing test is run
+// alone in the copy, then at the base commit in a scratch checkout. It fails there too → « antérieur à la
+// spec »: reported, never repaired, never a reason to fail the review. In doubt it stays a defect of the spec.
+const knownPre = new Map() // test → { criterion, flaky, proof }: fails before the spec, proven at the base commit
+const knownSpec = new Set() // tests already sorted as the spec's own: never asked twice
+const originSchema = ns => ({
+  type: 'object',
+  properties: {
+    results: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          n: { type: 'integer', enum: ns },
+          origin: { type: 'string', enum: ['spec', 'preexisting'], description: 'preexisting only when you saw it fail at the base commit; in doubt, spec' },
+          flaky: { type: 'boolean', description: 'true when it failed and passed on one same tree' },
+          proof: { type: 'string', description: 'preexisting: the command run at the base commit and its failing line there. spec: what you ran and saw. ' + PROOF_CAP },
+        },
+        required: ['n', 'origin', 'flaky', 'proof'],
+      },
+    },
+  },
+  required: ['results'],
+})
+async function suiteDefects(stage, r, phaseName) {
+  const ds = suiteOutcome(stage, r)
+  const run = suiteRuns[suiteRuns.length - 1]
+  // A test known as unstable before the spec is sorted again when it fails after a repair: the repair may have
+  // made it fail every time.
+  const again = d => knownPre.has(d.test) && knownPre.get(d.test).flaky && phaseName === 'Réparation'
+  const asked = ds.filter(d => d.test && !knownSpec.has(d.test) && (!knownPre.has(d.test) || again(d)))
+  if (asked.length && !overBudget("l'origine des échecs de la suite")) {
+    const o = await ask(`You find out where failing tests come from, for the review of a spec: the spec's changes, or the project as it was before the spec (commit ${BASE}). You fix nothing, edit no tracked file, judge no criterion.
+The copy under review: ${W} (branch ${BR}). Its ${SUITE_EN} just failed (${stage}) on:
+<failing_tests>
+${asked.map((d, i) => `[${i + 1}] ${d.test} — ${d.proof}`).join('\n')}
+</failing_tests>
+1. In the copy, run each one alone — the single test, directly${SUBDIR ? `, from its ${SUBDIR} folder` : ''}, never a whole suite — up to three times, stopping at the first run whose outcome differs from the one before.
+2. The base: one scratch checkout of ${BASE} — \`d=$(mktemp -d) && git -C ${W} worktree add --detach "$d/wt" ${BASE} && echo "$d/wt"\` (keep the path it prints: a shell variable does not survive to your next command) —, prepared like the copy (${PREPARE.replace(/\.$/, '')}). Run there the same single tests: once each; a test whose outcome changed in step 1, or changes between the copy and the base → five times at the base, and five times in the copy too (the runs of step 1 count). A test that does not exist at the base → "spec".
+3. Each test: "preexisting" only when it fails at the base the way it fails in the copy — the same failing line, and as often: it fails on all five runs in the copy but on two at most at the base → the spec made it worse: "spec"; it fails now and then on both → "preexisting", "flaky": true. Proof: the command you ran at the base and its failing line there. "flaky": true when it failed and passed on one same tree. Anything else → "spec"; in doubt → "spec": a developer then looks at it.
+4. Remove the scratch checkout: \`git -C ${W} worktree remove --force <the path printed in step 2>\`.
+${portRule(95)}
+
+${COMMON_RULES}`, { ...HELPER, schema: originSchema(asked.map((d, i) => i + 1)), phase: phaseName, locks: RESOURCES, label: `Origine des échecs — ${SUITE_LABEL}, ${stage} (${HELPER.model} ${HELPER.effort})` })
+    asked.forEach((d, i) => {
+      const x = o && (o.results || []).find(y => Number(y.n) === i + 1)
+      if (x && x.origin === 'preexisting' && String(x.proof || '').trim()) knownPre.set(d.test, { criterion: d.criterion, flaky: !!x.flaky, proof: String(x.proof).trim() })
+      else if (x) { knownPre.delete(d.test); knownSpec.add(d.test) }
+    })
+  }
+  const pre = ds.filter(d => d.test && knownPre.has(d.test))
+  const kept = ds.filter(d => !d.test || !knownPre.has(d.test))
+  if (run && pre.length) {
+    run.preexisting = pre.map(d => d.test)
+    // Red on nothing but tests that already failed before the spec: the spec's part of the suite is green.
+    run.onlyPreexisting = !kept.length
+    log(`${SUITE_LABEL} (${stage}) : ${pre.length} test(s) en échec avant la spec${pre.some(d => knownPre.get(d.test).flaky) ? ' (instables)' : ''}, hors réparation — ${kept.length ? `${kept.length} défaut(s) de la spec restent` : 'rien d\'autre en échec'}`)
+  }
+  return kept
 }
 
 // Leads, after the panel: each live tester tries those of its slice, all testers at once (one tester trying
@@ -762,12 +912,14 @@ if (!stopped && !FOCUS.length) {
   // the suite is the longest by design.
   const jobs = [
     ...SLICES.map((cs, i) => () => ask(testerPrompt(i, cs), { ...REVIEWER, schema: testerSchema(cs.map(c => c.id), true), phase: 'Revue', locks: locksFor(cs.map(c => c.id)), label: `Testeur ${i + 1} en conditions réelles (${REVIEWER.model} ${REVIEWER.effort})` })),
-    ...REVIEWER_KEYS.map(k => () => ask(reviewerPrompt(k), { ...REVIEWER, schema: REVIEW_SCHEMA, phase: 'Revue', label: `Relecteur ${REVIEWERS[k].label} (${REVIEWER.model} ${REVIEWER.effort})` })),
+    ...PANEL_KEYS.map(k => () => ask(reviewerPrompt(k), { ...REVIEWER, schema: REVIEW_SCHEMA, phase: 'Revue', label: `Relecteur ${REVIEWERS[k].label} (${REVIEWER.model} ${REVIEWER.effort})` })),
     ...(SUITE_NAME ? [() => suiteCall('alongside its panel', SUITE_TITLE, 'Revue')] : []),
   ]
   const out = overBudget('la revue') ? [] : await parallel(jobs)
   await ciP
   const raw = []
+  // An amendment: the criteria no tester takes keep the verdict of the earlier review.
+  if (AMEND) for (const c of CRITERIA) if (!SLICES.some(cs => cs.includes(c))) verdicts[c.id] = { verdict: 'pass', proof: 'validé par la revue précédente', replay: '' }
   SLICES.forEach((cs, i) => {
     const r = out[i]
     if (out.length && !r) quiet.set(`panel:${testerKey(i)}`, labelOf(testerKey(i)))
@@ -779,20 +931,20 @@ if (!stopped && !FOCUS.length) {
     }
     for (const f of (r && r.findings) || []) raw.push({ ...f, from: testerKey(i) })
   })
-  REVIEWER_KEYS.forEach((k, j) => {
+  PANEL_KEYS.forEach((k, j) => {
     const r = out[N_TESTERS + j]
     if (!r) { if (out.length) { quiet.set(`panel:${k}`, REVIEWERS[k].label); log(`Relecteur ${REVIEWERS[k].label} : aucune réponse`) } return }
     for (const o of r.outsideSpec || []) outsideSpec.push(o)
     for (const f of r.findings || []) raw.push({ ...f, from: k })
   })
-  if (SUITE_NAME && out.length) for (const d of suiteOutcome('revue', out[N_TESTERS + REVIEWER_KEYS.length])) raw.push(d)
+  if (SUITE_NAME && out.length) for (const d of await suiteDefects('revue', out[N_TESTERS + PANEL_KEYS.length], 'Revue')) raw.push(d)
   log(`Revue : ${raw.filter(f => f.kind === 'defect').length} défaut(s) prouvé(s), ${raw.filter(f => f.kind === 'lead').length} piste(s)${quiet.size ? ` — sans réponse : ${[...quiet.values()].join(', ')}` : ''}`)
 
   // ================================================================= 2. merge duplicates, try the leads
   // A blocked suite stops the review here: nothing after it would be kept by a resume.
   phase('Pistes')
   if (raw.length > 1 && !suiteBlock && !overBudget('la fusion des doublons')) {
-    const m = await ask(`You merge the findings of a review panel: six reviewers, the live testers and the test suite reported independently, so the same problem may appear several times, in other words. Merge duplicates into one entry (keep the clearest proof and its "replay" path, the highest severity, every source key in "from", every place in "where"); a defect and a lead about the same problem → one defect. Never drop, invent, re-judge or soften a finding; never change "defect" into "lead" or the reverse except when merging. Read the files only if two findings look alike and you cannot tell otherwise.
+    const m = await ask(`You merge the findings of a review panel: its reviewers, the live testers and the test suite reported independently, so the same problem may appear several times, in other words. Merge duplicates into one entry (keep the clearest proof and its "replay" path, the highest severity, every source key in "from", every place in "where"); a defect and a lead about the same problem → one defect. Never drop, invent, re-judge or soften a finding; never change "defect" into "lead" or the reverse except when merging. Read the files only if two findings look alike and you cannot tell otherwise.
 
 <findings>
 ${raw.map(f => JSON.stringify(f)).join('\n')}
@@ -852,7 +1004,18 @@ Answer with the merged list only.`, { ...MERGER, schema: MERGED_SCHEMA, phase: '
 // ================================================================= 3. repair in one batch, targeted re-judgement
 // Only proven blocking or major defects are repaired; minor ones are reported. One developer, all of
 // them at once; then each reviewer re-judges only its own findings, and the testers replay theirs.
-const toFix = () => findings.filter(f => f.kind === 'defect' && f.severity !== 'minor' && !f.fixed && !f.unverifiable)
+const toFix = () => findings.filter(f => f.kind === 'defect' && f.severity !== 'minor' && !f.fixed && !f.unverifiable && !f.pre)
+// Convergence (the owner's decision, 2/12/2026): after a repair, the judges look at the repair, not at the spec
+// again — a finding still on record is never taken twice, and what a judge notices that the repair did not
+// cause goes in one line (« tardif »): reported, and it opens no repair round. A defect a judge proves is
+// always repaired: the script sets none aside.
+const norm = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+const sameTitle = (a, b) => !!norm(a) && norm(a) === norm(b)
+const lateNotes = [] // one line each: what a judge noticed after a repair that the repair did not cause
+let repeats = 0 // findings a judge reported a second time, dropped
+// The failing test a suite finding is about (the merger keeps its title, not the field).
+const testOf = f => f.test || ((String(f.title).match(/^test en échec : (.+)$/) || [])[1] || '')
+const preTest = f => { const t = testOf(f); return !!t && f.from.includes('suite') && [...knownPre.keys()].some(k => k === t || k.slice(0, 80) === t) }
 // A CI finding whose pipeline still runs after its repair holds nobody: the other defects are repaired
 // meanwhile, and its verdict is read once nothing else is left to repair (QualiSpectra, 2/12: a 14-minute stop
 // between two repairs, the second one having its own defect to fix). Never repaired again blind.
@@ -877,6 +1040,33 @@ async function rejudge(open, round, summary, files) {
   const lastRound = round >= REPAIR_EFFORTS.length
   const changed = (files || []).map(String).filter(p => /^[A-Za-z0-9._/@+ -]+$/.test(p)).slice(0, 30)
   const changedText = `${changed.length ? changed.join(', ') : 'the files its summary names'} (\`git -C ${W} log --stat -3\`)`
+  // An amendment: the criteria the earlier review validated, that no tester of this review took, are not out of a
+  // repair's reach. One helper says which ones it reaches; those join a slice and are replayed live by its tester.
+  const forced = {}
+  if (AMEND && round > 0) {
+    const kept = CRITERIA.filter(c => !SLICES.some(cs => cs.includes(c)))
+    if (kept.length && !overBudget(`les critères hors avenant, réparation ${round}`)) {
+      const r = await ask(`You check, after repair ${round} of the review of an amendment, the criteria an earlier review validated and that no tester of this review took: can the repair reach one of them? You judge nothing live, open no browser, edit no tracked file.
+A developer just repaired defects of this spec: ${sentence(summary)} It changed ${changedText}.
+The result lives in ${W} (branch ${BR}).
+${list(kept.map(c => ({ id: c.id, text: c.text.length > 160 ? `${c.text.slice(0, 160)}…` : c.text })))}
+For each criterion: is a file the repair changed on its path (read the repair's diff, grep where the changed code is used)? Yes, or in doubt → its id in "reached", and in "why" the file and the criterion, one line each. None → "reached" empty.
+
+${COMMON_RULES}`, { ...HELPER, schema: { type: 'object', properties: { reached: { type: 'array', items: { type: 'string', enum: kept.map(c => c.id) } }, why: { type: 'string' } }, required: ['reached', 'why'] }, phase: 'Réparation', label: `Après réparation ${round} — critères hors avenant (${HELPER.model} ${HELPER.effort})` })
+      if (!r) quiet.set('kept', `critères hors avenant (après réparation ${round})`)
+      else {
+        quiet.delete('kept')
+        for (const id of [...new Set((r.reached || []).map(String))].filter(id => kept.some(c => c.id === id))) {
+          const i = SLICES.reduce((b, cs, j) => cs.length < SLICES[b].length ? j : b, 0)
+          SLICES[i].push(byId[id])
+          testerOf[id] = testerKey(i)
+          forced[testerKey(i)] = `repair ${round} reaches criteria the earlier review validated (${String(r.why || '').slice(0, 300) || 'no reason given'}): replay them live`
+          if (amendment && !amendment.reached.includes(id)) amendment.reached.push(id)
+        }
+        if (Object.keys(forced).length) log(`Après réparation ${round} : la réparation atteint des critères hors avenant — rejoués en réel par ${Object.keys(forced).map(labelOf).join(', ')}`)
+      }
+    }
+  }
   const bySource = new Map()
   for (const f of open) {
     // A finding on a criterion is always replayed live by that criterion's tester, too.
@@ -895,6 +1085,7 @@ async function rejudge(open, round, summary, files) {
   // Slices with no open finding, after a repair: their scripts first. On the last round, a slice holding a
   // criterion without a script gets its tester at once — every such criterion replayed live, as before.
   const why = {}
+  for (const [k, w] of Object.entries(forced)) { if (!bySource.has(k)) bySource.set(k, []); why[k] = w }
   const others = round > 0 ? SLICES.map((cs, i) => i).filter(i => !bySource.has(testerKey(i))) : []
   const liveLast = lastRound ? others.filter(i => SLICES[i].some(c => !scriptOf(c.id))) : []
   const toReplay = others.filter(i => !liveLast.includes(i))
@@ -903,6 +1094,8 @@ async function rejudge(open, round, summary, files) {
   const slot = k => 40 + 10 * round + Math.max(0, roster.indexOf(k))
   const stillOpen = id => open.some(f => f.criterion === id)
   const short = c => c.text.length > 160 ? `${c.text.slice(0, 160)}…` : c.text
+  // What a judge of this round is told not to report again: every finding on record but its own.
+  const knownFor = fs => findings.filter(f => !fs.includes(f) && !f.fixed && !open.includes(f)).slice(0, 40).map(f => `- (critère ${f.criterion}) ${String(f.title).slice(0, 120)}`).join('\n')
 
   // After a repair, a tester also replays the criteria of its own slice that hold no open finding.
   const replayList = k => { const i = sliceOf(k); return k.startsWith('tester') && round > 0 && i >= 0 ? SLICES[i].filter(c => !stillOpen(c.id)) : [] }
@@ -910,6 +1103,7 @@ async function rejudge(open, round, summary, files) {
     const isTester = k.startsWith('tester')
     const i = sliceOf(k)
     const replay = replayList(k)
+    const known = knownFor(fs)
     const locks = isTester ? locksFor(fs.map(f => f.criterion).concat(replay.map(c => c.id))) : []
     const prompt = `${isTester ? `You are a LIVE TESTER of this spec${i >= 0 ? `, slice ${i + 1} of ${N_TESTERS}` : ''}.` : REVIEWERS[k].brief}
 
@@ -927,7 +1121,10 @@ ${replay.map(c => `<criterion id="${c.id}"${scriptOf(c.id) ? ` script="${scriptO
 ` : ''}Spec: ${SPEC}. The result lives in ${W} (branch ${BR}). ${changes}
 ${isTester ? `Start your own instance of the result on your own ports — never another tester's. ${launchRule(`${k}-r${round}`)}
 ${BROWSER_RULE(`spec-first-${k}-r${round}`)}` : 'Never use the browser tools.'}
-newDefects: only what the repair itself broke, proven. Never run or wait for a whole suite: it runs again beside you, through the suite script. Do not edit any tracked file. ${portRule(slot(k))}${locks.length ? `
+${round > 0 ? `newDefects: only what repair ${round} itself broke, proven — something that held before it and fails now because of a change it made (a finding that was fixed and is back counts). You judge the repair, not the spec again: no new exploration of what it did not touch. Something you notice there, that the repair did not cause, was already so at the panel → not a new defect: one line in "late", no reproduction — except a criterion that does not hold, data lost or a security hole, which is a "blocking" newDefect with its proof.${known ? `
+Already reported, by you or by others — never again, in the same words or in others, unless repair ${round} made it worse (a minor one now harmful, a lead set aside now proven → a newDefect with its proof):
+${known}
+` : ''}` : 'newDefects: only a regression the rework itself caused, proven.'} Never run or wait for a whole suite: it runs again beside you, through the suite script. Do not edit any tracked file. ${portRule(slot(k))}${locks.length ? `
 You hold the exclusive resource(s) ${locks.map(x => `« ${x} »`).join(', ')} for this task.` : ''}
 
 ${COMMON_RULES}`
@@ -1001,22 +1198,41 @@ ${COMMON_RULES}`, { ...HELPER, schema: replaysSchema(toReplay.map(i => i + 1)), 
       f.votes = f.votes || {}
       f.votes[k] = { fixed: !!x.fixed && !x.unverifiable, unverifiable: !!x.unverifiable, proof: x.proof }
     }
-    for (const d of r.newDefects || []) fresh.push({ ...d, criterion: byId[d.criterion] ? d.criterion : GENERAL, replay: replayOf(d.replay), from: [k], n: findings.length + fresh.length + 1, fromRepair: round })
+    for (const d of r.newDefects || []) {
+      const criterion = byId[d.criterion] ? d.criterion : GENERAL
+      // Reported already, in the same words, and still on record as it was: never twice (a re-judgement kept
+      // finding old problems again). A finding that was fixed and is back is a regression — kept; so is one
+      // that comes back more serious than the minor or the dismissed lead on record.
+      const serious = d.kind === 'defect' && d.severity !== 'minor'
+      // A serious one that could not be checked before is now proven: a defect, not a repeat.
+      const same = [...findings, ...fresh].find(f => f.criterion === criterion && sameTitle(f.title, d.title) && !f.fixed && (!serious || (f.kind === 'defect' && f.severity !== 'minor' && !f.dismissed && !f.unverifiable)))
+      // The same defect as one this round re-judges, proven by another judge: his vote that it is not fixed.
+      if (same && serious && open.includes(same)) { same.votes = same.votes || {}; same.votes[k] = { fixed: false, unverifiable: false, proof: d.proof }; continue }
+      if (same) { repeats += 1; continue }
+      fresh.push({ ...d, criterion, replay: replayOf(d.replay), from: [k], n: findings.length + fresh.length + 1, fromRepair: round })
+    }
+    // What a judge says the repair did not cause: one line each, reported, never repaired by this review. The
+    // judge decides it, in words; a defect he proves stays a defect — nothing is set aside by a rule of the script.
+    for (const t of r.late || []) if (String(t || '').trim()) lateNotes.push({ by: labelOf(k), round, note: String(t).trim().slice(0, 300) })
   }
   // The suite votes on its own findings: green → fixed; red → still open, a failure elsewhere is a new defect;
   // blocked or silent → no vote (the review stops on a block, a silent suite is asked again on resume).
   if (runSuite) {
     const mine = open.filter(f => f.from.includes('suite'))
-    const ds = suiteOutcome(stage, suiteR)
-    const v = suiteR && suiteR.verdict
-    if (v === 'pass' || v === 'fail') for (const f of mine) { f.votes = f.votes || {}; f.votes.suite = { fixed: v === 'pass', unverifiable: false, proof: v === 'pass' ? `${SUITE_LABEL} verte` : ds.filter(d => d.criterion === f.criterion).map(d => d.proof).join(' / ') || `${SUITE_LABEL} encore en échec` } }
+    const ds = await suiteDefects(stage, suiteR, 'Réparation')
+    // Red only on tests that failed before the spec: green for the spec's own findings.
+    const lastRun = suiteRuns[suiteRuns.length - 1]
+    const v = suiteR && suiteR.verdict === 'fail' && lastRun && lastRun.onlyPreexisting ? 'pass' : suiteR && suiteR.verdict
+    // A suite finding sent to repair, then proven older than the spec: set aside as such, never « réparé ».
+    for (const f of mine) if (preTest(f)) f.pre = true
+    if (v === 'pass' || v === 'fail') for (const f of mine.filter(f => !f.pre)) { f.votes = f.votes || {}; f.votes.suite = { fixed: v === 'pass', unverifiable: false, proof: v === 'pass' ? `${SUITE_LABEL} verte` : ds.filter(d => d.criterion === f.criterion).map(d => d.proof).join(' / ') || `${SUITE_LABEL} encore en échec` } }
     else for (const f of mine) f.unanswered = (f.unanswered || 0) + 1
-    for (const d of ds.filter(d => !mine.some(f => f.criterion === d.criterion))) fresh.push({ ...d, from: ['suite'], n: findings.length + fresh.length + 1, fromRepair: round })
+    for (const d of ds.filter(d => !mine.some(f => !f.pre && f.criterion === d.criterion))) fresh.push({ ...d, from: ['suite'], n: findings.length + fresh.length + 1, fromRepair: round })
   }
   for (const f of open) {
     const vs = Object.values(f.votes || {})
     // Fixed when every source that answered says so, and at least one answered.
-    if (vs.length && vs.every(v => v.fixed)) { f.fixed = true; f.fixedProof = vs.map(v => v.proof).join(' / ') }
+    if (vs.length && vs.every(v => v.fixed)) { f.fixed = true; f.fixedAt = round; f.fixedProof = vs.map(v => v.proof).join(' / ') }
     // Nobody could check it (a device missing) and nobody saw it still broken: no repair can help.
     else if (vs.length && vs.some(v => v.unverifiable) && vs.every(v => v.fixed || v.unverifiable)) f.unverifiable = vs.filter(v => v.unverifiable).map(v => v.proof).join(' / ')
     else if (vs.length) f.proof = `${f.proof}\n[après ${round > 0 ? `réparation ${round}` : 'rejugement'}] ${vs.filter(v => !v.fixed).map(v => v.proof).join(' / ')}`
@@ -1028,7 +1244,7 @@ ${COMMON_RULES}`, { ...HELPER, schema: replaysSchema(toReplay.map(i => i + 1)), 
     // Still running: the finding waits for its verdict, the review goes on (see toRepair).
     // A tester's « fixed » does not stand for the pipeline's: only the CI closes its own finding.
     if (ci.pending) for (const f of mine) { f.ciPending = true; delete f.fixed }
-    else if (!ci.block && !ciDefects.length) { ciGreen = true; for (const f of mine) { delete f.ciPending; f.fixed = true; f.fixedProof = 'CI verte' } }
+    else if (!ci.block && !ciDefects.length) { ciGreen = true; for (const f of mine) { delete f.ciPending; f.fixed = true; f.fixedAt = round; f.fixedProof = 'CI verte' } }
     else if (ciDefects.length) { for (const f of mine) { delete f.ciPending; delete f.fixed } for (const f of mine) f.proof = `${f.proof}\n[CI après réparation ${round}] ${ciDefects.map(d => d.proof).join(' / ')}`; for (const d of ciDefects.filter(d => !mine.some(f => f.criterion === d.criterion))) fresh.push({ ...d, n: findings.length + fresh.length + 1, fromRepair: round }) }
   }
   for (const d of fresh) findings.push(d)
@@ -1061,7 +1277,7 @@ async function repairs() {
     ciGreen = false // a new commit is coming
     const batch = toRepair()
     const effort = REPAIR_EFFORTS[round]
-    const dev = await ask(`You are the developer repairing the review of a spec, round ${round + 1} of at most ${REPAIR_EFFORTS.length}. A panel (six reviewers, live testers${ci.started ? ', the CI' : ''}) proved the defects below on the result. Repair them all, at their root, without breaking any criterion.
+    const dev = await ask(`You are the developer repairing the review of a spec, round ${round + 1} of at most ${REPAIR_EFFORTS.length}. A panel (${PANEL_KEYS.length === 6 ? 'six' : PANEL_KEYS.length} reviewers, live testers${ci.started ? ', the CI' : ''}) proved the defects below on the result. Repair them all, at their root, without breaking any criterion.
 
 ${SPEC_LINE}
 ${list(CRITERIA)}
@@ -1071,7 +1287,7 @@ ${batch.map(f => `[${f.n}] (critère ${f.criterion}, ${f.severity}, relevé par 
 Work in ${W} (branch ${BR}) — every file you edit is under it, never under ${ROOT}. ${changes}
 Start from each defect's reproduction and place, no wider exploration. One exception: a defect names one instance of a mistake — grep the spec's changes for the same mistake elsewhere (the places it names first) and fix every instance in this round. Reading: grep finds the place, a file is read once — never in successive slices, never twice. Keep ${ROOT}/.spec-first/logs/${SPEC_ID}-reparation-${round + 1}.md current (fixed, files changed, left to do): after a context compaction, read it and go on.
 Before touching code, for each defect: a slip (fix the cause) or an approach that cannot hold (take another, never a second patch on it), or the environment (fix the configuration, no code).
-Re-run each reproduction (its replay script when it names one: \`<script> <url>\`; never edit a replay script — one you judge wrong → that defect's note) and the tests of what you touched, then commit on ${BR}${quickTestCommand ? `, then the quick suite once, through the suite script: \`${suiteAt(W, 'quick')}\` (FAIL → fix, commit, call it again)` : ''}; never the full suite — it runs again after you, through the same script. Commit hooks always run, never --no-verify; one fails for a reason outside your changes → "blocker" starting with "TECHNIQUE:". A test that fails now and then: never skip it, never add a sleep, never rerun it until it passes. Find the cause; not found → leave the test as it is and say so in your summary.
+Re-run each reproduction (its replay script when it names one: \`<script> <url>\`; never edit a replay script — one you judge wrong → that defect's note) and the tests of what you touched, then commit on ${BR}${quickTestCommand ? `, then the quick suite once, through the suite script: \`${suiteAt(W, 'quick')}\` (FAIL → fix, commit, call it again)` : ''}; never the full suite — it runs again after you, through the same script. Commit hooks always run, never --no-verify; one fails for a reason outside your changes → "blocker" starting with "TECHNIQUE:". A test that fails now and then: never skip it, never add a sleep, never rerun it until it passes. It is one of the defects, or exercises code you change → find the cause; not found → leave the test as it is and say so in your summary. Outside them → not yours, no search for its cause: say so in your summary and go on.
 Never run commands that rewrite files outside the defects (repo-wide formatters, lockfile upgrades). A defect you judge wrong → done false and, in note, the spec sentence it contradicts, quoted.
 ${portRule(60 + round)}${RESOURCES.length ? `
 You hold the exclusive resource(s) ${RESOURCES.map(x => `« ${x} »`).join(', ')} for this task.` : ''}
@@ -1086,7 +1302,7 @@ ${COMMON_RULES}`, { model: M, effort, schema: REPAIR_SCHEMA, phase: 'Réparation
     // A defect the developer disputes with the spec's words: its reviewer reads them when re-judging.
     for (const x of dev.perDefect || []) { const f = batch.find(y => y.n === Number(x.n)); if (f && !x.done && String(x.note || '').trim()) f.devNote = String(x.note).trim() }
     const fresh = await rejudge(batch, round + 1, dev.summary, dev.files)
-    log(`Réparation essai ${round + 1} (${M} ${effort}) — ${batch.filter(f => f.fixed).length}/${batch.length} réglé(s)${fresh ? `, ${fresh} défaut(s) causé(s) par la réparation` : ''}`)
+    log(`Réparation essai ${round + 1} (${M} ${effort}) — ${batch.filter(f => f.fixed).length}/${batch.length} réglé(s)${fresh ? `, ${fresh} défaut(s) causé(s) par la réparation` : ''}${lateNotes.some(x => x.round === round + 1) ? `, ${lateNotes.filter(x => x.round === round + 1).length} note(s) tardive(s), hors réparation` : ''}`)
     if (dev.blocker) { repairBlocker = String(dev.blocker); break }
     halted = false
   }
@@ -1099,7 +1315,7 @@ ${COMMON_RULES}`, { model: M, effort, schema: REPAIR_SCHEMA, phase: 'Réparation
   if (ci.block) break
   for (const f of deferred) delete f.ciPending
   if (!ciDefects.length) {
-    for (const f of deferred) { f.fixed = true; f.fixedProof = 'CI verte' }
+    for (const f of deferred) { f.fixed = true; f.fixedAt = repairRounds; f.fixedProof = 'CI verte' }
     ciGreen = !toFix().length
     log(`CI verte après la réparation ${repairRounds} : ${deferred.length} constat(s) de la CI réglé(s)`)
     break
@@ -1120,7 +1336,7 @@ let openGeneral = []
 let reviewPass = false
 // The review's suite, when it has one, must end green: a suite refused, lost or unanswered is no pass.
 const lastSuite = () => suiteRuns[suiteRuns.length - 1] || null
-const suiteGreen = () => !lastSuite() || lastSuite().verdict === 'pass'
+const suiteGreen = () => !lastSuite() || lastSuite().verdict === 'pass' || !!lastSuite().onlyPreexisting
 function settle() {
   open = toFix()
   status = {}
@@ -1293,12 +1509,40 @@ const waitingOut = externalWait ? {
 const relaunch = criteria.filter(c => c.status === 'failed').map(c => ({ id: c.id, rejectedBy: { proof: c.reason }, focus: open.filter(f => f.criterion === c.id).flatMap(focusOf) }))
 log(`Fin de la revue : ${counts.validated}/${counts.total} validé(s)${counts.failed ? `, ${counts.failed} en échec` : ''}${counts.unverified ? `, ${counts.unverified} non vérifié(s)` : ''}${counts.blocked ? `, ${counts.blocked} bloqué(s)` : ''}${openGeneral.length ? `, ${openGeneral.length} défaut(s) général(aux) ouvert(s)` : ''} · ${findings.filter(f => f.fixed).length} défaut(s) réparé(s) en ${repairRounds} essai(s)${stopped ? ` — arrêt avant la fin (${stopped})` : ''}`)
 
+// The review's journal: what each finding became and how many rounds it took — measured, so that the panel's
+// noise and its convergence are read from a report, not from memory (the owner's decision, 2/12/2026).
+const fateOf = f => f.pre ? 'antérieur à la spec' : f.fixed ? 'réparé' : f.dismissed ? (String(f.dismissed).startsWith('écartée') ? 'piste écartée' : 'piste invérifiable') : f.untried ? 'piste jamais essayée' : f.unverifiable ? 'invérifiable' : f.severity === 'minor' ? 'mineur' : f.kind === 'lead' ? 'piste' : f.ciPending ? 'en attente de la CI' : 'ouvert'
+const fates = findings.map(f => ({ n: f.n, criterion: f.criterion, severity: f.severity, by: f.from.map(labelOf), fate: fateOf(f), ...(f.fixed ? { round: f.fixedAt || 0 } : {}), ...(f.fromRepair ? { afterRepair: f.fromRepair } : {}) }))
+const bySource = {}
+for (const f of findings) for (const k of f.from) {
+  const b = bySource[labelOf(k)] || (bySource[labelOf(k)] = { raised: 0 })
+  b.raised += 1
+  b[fateOf(f)] = (b[fateOf(f)] || 0) + 1
+}
+const tally = {}
+for (const x of fates) tally[x.fate] = (tally[x.fate] || 0) + 1
+const pre = [...knownPre].map(([test, x]) => ({ test, criterion: x.criterion, flaky: x.flaky, proof: x.proof }))
+const finalPass = reviewPass && (!PUBLISH || !!(publication && publication.done))
+const journal = {
+  panel: { reviewers: FOCUS.length ? [] : PANEL_KEYS.map(k => REVIEWERS[k].label), testers: FOCUS.length ? 0 : N_TESTERS, kind: FOCUS.length ? 'ciblée' : AMEND ? 'avenant' : 'complète' },
+  repairRounds,
+  // Rounds it took to pass; null when the review does not pass.
+  roundsToGreen: finalPass ? repairRounds : null,
+  findings: { raised: findings.length, ...tally, repeated: repeats, preexisting: pre.length, late: lateNotes.length },
+  bySource,
+  fates,
+  suite: { runs: suiteRuns.length },
+  ci: { reads: ci.runs.length, running: ci.runs.filter(x => x.status === 'running').length },
+}
+log(`Journal : ${findings.length} constat(s) — ${Object.entries(tally).map(([k, n]) => `${n} ${k}`).join(', ') || 'aucun'}${repeats ? `, ${repeats} redite(s) écartée(s)` : ''}${pre.length ? `, ${pre.length} test(s) en échec avant la spec` : ''} ; ${finalPass ? `passe en ${repairRounds} essai(s) de réparation` : 'ne passe pas'}`)
+
 const FR = { validated: 'validé', unverified: 'non vérifié', failed: 'en échec', blocked: 'bloqué', crashed: 'en panne' }
 const stateText = [
   `# spec-first — état de la revue de ${SPEC_ID}`,
   '',
   `Étape : ${waitingOut ? 'en attente externe' : stopped ? `arrêtée avant la fin (${stopped})` : suiteBlock ? 'suite bloquée' : silent.length ? `incomplète, sans réponse de ${silent.join(', ')}` : 'revue terminée'}`,
-  ...(lastSuite() ? [`Suite : ${SUITE_LABEL}, ${lastSuite().verdict}`] : []),
+  ...(lastSuite() ? [`Suite : ${SUITE_LABEL}, ${lastSuite().verdict}${lastSuite().onlyPreexisting ? ' — seulement sur des tests en échec avant la spec' : ''}`] : []),
+  ...(pre.length ? [`Tests en échec avant la spec (hors réparation) : ${pre.map(p => p.test).join(', ')}`] : []),
   ...(suiteBlock ? [`Suite bloquée : ${suiteBlock.cause} — pour débloquer : ${suiteBlock.unblock} — puis ${suiteBlock.resume}`] : []),
   `Revue : ${reviewPass ? 'passe' : 'ne passe pas'} — ${criteria.length} critère(s), ${findings.filter(f => f.fixed).length} défaut(s) réparé(s)`,
   ...criteria.map(c => `- ${c.id} : ${FR[c.status]}`),
@@ -1309,8 +1553,10 @@ const stateText = [
 
 return {
   specId: SPEC_ID,
-  review: FOCUS.length ? 'ciblée' : 'complète',
-  pass: reviewPass && (!PUBLISH || !!(publication && publication.done)),
+  review: FOCUS.length ? 'ciblée' : AMEND ? 'avenant' : 'complète',
+  // An amendment's panel: its reviewers, the ones left out and why the others came, the criteria the change reaches.
+  ...(amendment ? { amendment } : {}),
+  pass: finalPass,
   result: { in: 'integration', worktree: W, branch: BR },
   criteria,
   counts,
@@ -1321,6 +1567,13 @@ return {
   silent,
   repaired: findings.filter(f => f.fixed).map(short),
   minor: findings.filter(f => f.kind === 'defect' && f.severity === 'minor').map(short),
+  // What a judge noticed after a repair that the repair did not cause: one line each (by, round, note) — there at
+  // the panel, reported, never repaired here.
+  late: lateNotes,
+  // Tests that fail before the spec, proven at its base commit: outside the spec, never repaired, never a failure
+  // of the review — the owner's to fix (a second spec).
+  preexisting: pre,
+  journal,
   leadsDismissed: findings.filter(f => f.dismissed).length,
   // Criteria a live tester left a replay script for, out of counts.total.
   replayScripts: CRITERIA.filter(c => scriptOf(c.id)).length,
@@ -1345,5 +1598,5 @@ return {
   // Leads no tester could try, even the second one: they hold the pass.
   leadsUntried: findings.filter(f => f.untried).map(short),
   // The testers' slices, one per live tester: pass them back as journeys to keep them on a later review.
-  journeys: SLICES.map(cs => cs.map(c => c.id)),
+  ...(AMEND ? {} : { journeys: SLICES.map(cs => cs.map(c => c.id)) }),
 }

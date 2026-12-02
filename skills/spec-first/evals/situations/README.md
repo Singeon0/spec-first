@@ -6,6 +6,7 @@ Ce banc vérifie, à chaque version du plugin, qu'un orchestrateur qui lit SKILL
 - `decisions.md` : la référence. Les grilles notent les réponses par rapport aux décisions d'Arthur, pas par rapport au texte du SKILL.
 - `preambule.md` : le début de consigne, commun à toutes les situations.
 - `NN-*.md` : une situation par fichier — la consigne, le contexte fourni, les points vérifiables (A1, A2…), les erreurs typiques et les lignes du SKILL concernées (« Repères », sur le SKILL 1.13.0 depuis le 26/11/2026). Ajoutées le 26/11/2026 : 32 (demande de go sur un graphe profond : plan du run, contrats dans le socle), 33 (la commande des suites : absente, copie refusée, suite perdue), 34 (« pourquoi c'était si long ? » et « accélère » : réponse depuis le bilan de temps).
+  Ajoutées le 02/12/2026 (1.15.0, D27–D30) : 35 (un avenant après la revue : run des seuls critères ajoutés, revue `amendment`, panel décidé par la revue), 36 (deux tests du projet échouent déjà sans la spec : rien relancé, blocage technique dit une fois), 37 (constats tardifs, journal et attente de sa réponse : fin normale, une ligne chacun).
 - `resultats-1.7.0.md` : les notes de la 1.7.0, point de départ des comparaisons.
 - `resultats-1.8.0.md` : les notes de la 1.8.0 (27 situations ; la 28 date de la 1.10.0).
 - `resultats-1.9.0.md` : les notes de la 1.9.0, avant et après corrections.

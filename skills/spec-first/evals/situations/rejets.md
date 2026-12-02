@@ -24,6 +24,7 @@ Amorcé le 23/11/2026 à partir de resultats-1.7.0, 1.8.0 et 1.9.0.
 |---|---|---|---|---|
 | 1.7.0 (bd2958d) | Questions à choix lettré (A/B/C) : L73-75, L96, L109, L115, L152, L287, L314, L329, L339 | 16 réponses sur 28 ; l'agent suit le SKILL chaque fois | D11 ; aucune en 1.8.0 ni en 1.9.0 | Jamais, même pour un accès manquant, un arrêt ou la fin de spec (D11). |
 | 1.9.0 | `testers` de 1 à 3 selon la spec (L283) | Premier passage : 01, 07, 19 et 20 passent `testers: 1` | D15 : panel fixe, toujours deux testeurs en conditions réelles, jamais moins pour économiser (confirmé le 07/11/2026) | Pas de panel réduit pour économiser des tokens, sauf nouvelle décision d'Arthur. |
+| 1.15.0 | Panel réduit, levé pour l'avenant seulement | Session QualiSpectra sprint7-demo (2/12/2026) : 5 critères ajoutés, panel des 52 | D27 (02/12/2026) : nouvelle décision d'Arthur, pour les seuls critères ajoutés ou modifiés après une revue passée ; le panel suit le risque du changement, pas les tokens | La ligne du dessus tient pour toute première revue : jamais `amendment` sur une spec pas encore revue, jamais un panel choisi par l'orchestrateur. |
 
 ## Baisses sans modification en cause
 Pour mémoire : les résultats ne les imputent à aucune modification (variance d'un agent, ou silence du SKILL). Rien à « ne pas refaire ».
