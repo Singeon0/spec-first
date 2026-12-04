@@ -281,6 +281,37 @@ Whether a printed line wakes an idle session, and whether the monitor
 survives a compaction, is not documented by Claude Code: the watchdog and the
 read at each return are the safety net.
 
+## Proportion (1.17.0)
+
+Measured on the boot-rapide session of 3/12/2026: a Savitzky–Golay criterion
+asked for « every window, every order, every derivative » at a tolerance the
+old version itself did not hold, and the developers built exact-fraction
+tables and a 24 s compensation; a review repair put a 30 s limit on a
+download, then a probe every 15 s, then replaced the global fetch — where one
+generous limit sufficed. Since 1.17.0:
+
+- **A « Usage réaliste » section in the spec**: the settings, sizes, data and
+  networks the users really use, from the owner or from the existing. Every
+  « tout / toute / à tout réglage » holds within it; beyond it, finite values
+  or a clear message. A tolerance, a delay, a limit is a number in the spec,
+  drawn from the existing; a rewrite aims at « au moins aussi bien que
+  l'ancien », never « exact » where the old one was not.
+- **A fourth spec reviewer, « proportion »**, after the three others' fixes:
+  at most five criteria whose cost to hold is far above the need, each
+  with a lower version and what is lost, in the go request's yes/no; the
+  numbers a developer would otherwise pick, sized on the slowest realistic
+  case; never the spec's own target, its thresholds or how it is measured. It
+  also reads every criterion rewritten during the work.
+- **Severity tied to the realistic use**: « major » is real harm there; a
+  setting or value outside it is minor, unless data is lost or security is at
+  stake.
+- **The smallest repair first** (a constant, a bound, a message) before any
+  new mechanism. A serious defect born of the previous repair, in code it
+  changed, is flagged to the next one: one setting covering both, never one
+  more layer; none → a « compromis » left to the owner — its criterion comes
+  back « bloqué » (question), never repaired again, then a `focus` review
+  with his rule.
+
 ## The end
 
 A spec ends. Once the criteria pass, the result is committed locally

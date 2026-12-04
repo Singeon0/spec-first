@@ -174,6 +174,3 @@ test('the skill tells the orchestrator what to do with the notes', () => {
   assert.ok(skill.includes('its shared notes (`.spec-first/notes/<specId>.md`'))
 })
 
-test('the plugin version is 1.16.0', () => {
-  assert.equal(JSON.parse(readFileSync(`${root}.claude-plugin/plugin.json`, 'utf8')).version, '1.16.0')
-})

@@ -43,7 +43,7 @@ const BASE = String(input.baseCommit)
 // agents then hold the whole spec and never open the file. Not passed → one whole read
 // (kipp, 1.9.2: every agent read it whole, then again in slices).
 const BRIEF = String(input.specBrief || '').trim()
-const SPEC_LINE = BRIEF ? `Spec: ${SPEC} — do not open it: its goal, out-of-scope list and « Limites » are here, its criteria below.\n<spec_brief>\n${BRIEF}\n</spec_brief>` : `Spec: ${SPEC} — read it once, whole, never in slices.`
+const SPEC_LINE = BRIEF ? `Spec: ${SPEC} — do not open it: its goal, realistic use, out-of-scope list and « Limites » are here, its criteria below.\n<spec_brief>\n${BRIEF}\n</spec_brief>` : `Spec: ${SPEC} — read it once, whole, never in slices.`
 const normalize = cs => cs.map((c, i) =>
   typeof c === 'string' ? { id: String(i + 1), text: c } : { id: String(c && c.id != null ? c.id : i + 1), text: String((c && c.text) || '') })
 const CRITERIA = normalize(input.criteria || [])

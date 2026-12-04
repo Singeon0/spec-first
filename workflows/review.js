@@ -50,7 +50,7 @@ if (input.profil != null) log(`profil « ${input.profil} » ignoré : un seul pr
 // agents then hold the whole spec and never open the file. Not passed → one whole read
 // (kipp, 1.9.2: every agent read it whole, then again in slices).
 const BRIEF = String(input.specBrief || '').trim()
-const SPEC_LINE = BRIEF ? `Spec: ${SPEC} — do not open it: its goal, out-of-scope list and « Limites » are here, its criteria below.\n<spec_brief>\n${BRIEF}\n</spec_brief>` : `Spec: ${SPEC} — read it once, whole, never in slices.`
+const SPEC_LINE = BRIEF ? `Spec: ${SPEC} — do not open it: its goal, realistic use, out-of-scope list and « Limites » are here, its criteria below.\n<spec_brief>\n${BRIEF}\n</spec_brief>` : `Spec: ${SPEC} — read it once, whole, never in slices.`
 
 const COPIES = '.spec-first/copies'
 const WS_IN = String(input.workspace || '').replace(/\/+$/, '')
@@ -375,7 +375,7 @@ const FINDING = {
   properties: {
     criterion: { type: 'string', enum: [...ids, GENERAL], description: `the criterion it breaks; "${GENERAL}" when no single criterion carries it` },
     kind: { type: 'string', enum: ['defect', 'lead'], description: 'defect: proven by a reproduction or a measurement; lead: a suspicion you could not prove' },
-    severity: { type: 'string', enum: ['blocking', 'major', 'minor'], description: 'blocking: a criterion does not hold, data loss, a security hole; major: real harm in normal use; minor: polish, style, a rare edge case' },
+    severity: { type: 'string', enum: ['blocking', 'major', 'minor'], description: 'blocking: a criterion does not hold, data loss, a security hole; major: real harm in the realistic use (the spec\'s « Usage réaliste », else its defaults and what users ordinarily do); minor: polish, style, a rare edge case, a setting, size or value outside that use' },
     title: { type: 'string', description: 'one line, in French' },
     proof: { type: 'string', description: 'defect: the exact reproduction (command and output, or steps and observed behaviour). lead: what makes you suspect it, written as a scenario a live tester can try. minor: the place, one line, no reproduction. ' + PROOF_CAP },
     cause: { type: 'string', enum: ['code', 'environment'] },
@@ -758,7 +758,7 @@ ${REPLAY_RULE}
 
 Findings:
 - "defect" only with a proof: the exact reproduction or measurement. A suspicion → "lead".
-- severity: "blocking" (a criterion does not hold, data loss, a security hole), "major" (real harm in normal use), "minor" (polish, rare edge case). Be honest: minor findings are reported, never repaired by this review.
+- severity: "blocking" (a criterion does not hold, data loss, a security hole), "major" (real harm in the realistic use: the spec's « Usage réaliste », else its defaults and what users ordinarily do), "minor" (polish, rare edge case, a setting, size or value outside that use — whatever the code accepts). A failure a criterion covers (a network or a service down) is judged against that criterion. Be honest: minor findings are reported, never repaired by this review.
 - a blocking or major defect: save its reproduction as a replay script (exit 0 once the defect is gone), its path in "replay" — the re-judgement runs it instead of redoing your work.
 - a minor finding: never a reproduction, a script or a measurement for it — its title and, as proof, the place (file and line, or the screen), one line. Not sure it is minor → check just enough to decide.
 - the same mistake in several places is one finding: the mistake named in its title, every place you saw in "where" — the developer then fixes them all in one round.
@@ -786,7 +786,7 @@ Criteria ${cs.filter(c => !AMEND.ids.includes(c.id)).map(c => c.id).join(', ')} 
 ${extra || ''}
 How:
 1. Start your own instance of the result (its server, app or tool) on your own ports — never another tester's. ${launchRule(key)}
-2. Plan a few user journeys that cover every criterion of yours as one realistic use, then run them; then the edge cases: bad input, empty and boundary values, reload, back button, offline or a slow network when it matters, the exact wording of each criterion.
+2. Plan a few user journeys that cover every criterion of yours as one realistic use, then run them; then the edge cases, within the spec's realistic use: bad input, empty and boundary values, reload, back button, offline or a slow network when it matters, the exact wording of each criterion.
 3. ${BROWSER_RULE(`spec-first-${key}`)}
 4. Not a web interface → exercise it the way its user does: the CLI, the API calls, the library imported in a fresh environment.
 5. Tests: never run or wait for a whole suite${SUITE_NAME ? ` — an agent of its own runs the ${SUITE_EN} through the suite script, and its failures reach the repair without you` : ''}; single tests of your own are fine.${heavy.length ? ` ${plural(heavy.length, 'Criterion', 'Criteria')} ${heavy.join(', ')} ${plural(heavy.length, 'has', 'have')} a heavy suite of ${plural(heavy.length, 'its', 'their')} own: only if a verdict needs its result, \`cd "${W}" && "${SUITE_BIN}" heavy:<id>\` — read from the ledger when this tree was tested already, never its command by hand.` : ''}
@@ -1023,7 +1023,15 @@ const preTest = f => { const t = testOf(f); return !!t && f.from.includes('suite
 // A CI finding whose pipeline still runs after its repair holds nobody: the other defects are repaired
 // meanwhile, and its verdict is read once nothing else is left to repair (QualiSpectra, 2/12: a 14-minute stop
 // between two repairs, the second one having its own defect to fix). Never repaired again blind.
-const toRepair = () => toFix().filter(f => !f.ciPending)
+const toRepair = () => toFix().filter(f => !f.ciPending && !f.tradeoff)
+// A serious defect a repair caused, in code it changed, may be the other side of what that repair chose. The
+// script only says so to the next repair; the developer judges it — a plain regression is fixed as any other
+// (D17) — and one setting covering both comes before any new layer; none → a « compromis », its two options for
+// the owner, never repaired again here (his decision, 4/12/2026, after a third repair layer on one time limit).
+const relPath = p => String(p || '').trim().replace(`${W}/`, '').replace(/^\.\//, '')
+const backlashOf = (d, files) => d.kind === 'defect' && d.severity !== 'minor' && d.cause !== 'environment'
+  && (files || []).map(relPath).filter(p => /[/.]/.test(p)).some(p => String(d.where || '').includes(p))
+const BACKLASH_RULE = r => `This one arose from repair ${r}, in code it changed. A plain regression → fix it. The other side of what that repair chose (one setting of it fails where another would hold) → one setting that covers both, never one more layer; none covers both → done false and a note starting « COMPROMIS: », the two options in plain French, one sentence each.`
 let ciWait = false // the CI verdict is all the review still needs, and it is still running: it stops cleanly, « waiting »
 let ciGreen = false // a read found the latest commit green: the read before publishing is not asked again
 let round = 0 // repair rounds used so far — the CI's verdict before publishing can ask for one more
@@ -1213,7 +1221,7 @@ ${COMMON_RULES}`, { ...HELPER, schema: replaysSchema(toReplay.map(i => i + 1)), 
       // The same defect as one this round re-judges, proven by another judge: his vote that it is not fixed.
       if (same && serious && open.includes(same)) { same.votes = same.votes || {}; same.votes[k] = { fixed: false, unverifiable: false, proof: d.proof }; continue }
       if (same) { repeats += 1; continue }
-      fresh.push({ ...d, criterion, replay: replayOf(d.replay), from: [k], n: findings.length + fresh.length + 1, fromRepair: round })
+      fresh.push({ ...d, criterion, replay: replayOf(d.replay), from: [k], n: findings.length + fresh.length + 1, fromRepair: round, ...(round > 0 && backlashOf(d, files) ? { backlash: round } : {}) })
     }
     // What a judge says the repair did not cause: one line each, reported, never repaired by this review. The
     // judge decides it, in words; a defect he proves stays a defect — nothing is set aside by a rule of the script.
@@ -1286,11 +1294,11 @@ async function repairs() {
 ${SPEC_LINE}
 ${list(CRITERIA)}
 <defects>
-${batch.map(f => `[${f.n}] (critère ${f.criterion}, ${f.severity}, relevé par ${f.from.map(labelOf).join(', ')}) ${f.title}${f.where ? ` — in ${f.where}` : ''}\n${f.proof}${f.replay ? `\nreplay: ${f.replay}` : ''}`).join('\n\n')}
+${batch.map(f => `[${f.n}] (critère ${f.criterion}, ${f.severity}, relevé par ${f.from.map(labelOf).join(', ')}) ${f.title}${f.where ? ` — in ${f.where}` : ''}\n${f.proof}${f.replay ? `\nreplay: ${f.replay}` : ''}${f.backlash ? `\n${BACKLASH_RULE(f.backlash)}` : ''}`).join('\n\n')}
 </defects>
 Work in ${W} (branch ${BR}) — every file you edit is under it, never under ${ROOT}. ${changes}
 Start from each defect's reproduction and place, no wider exploration. One exception: a defect names one instance of a mistake — grep the spec's changes for the same mistake elsewhere (the places it names first) and fix every instance in this round. Reading: grep finds the place, a file is read once — never in successive slices, never twice. Keep ${ROOT}/.spec-first/logs/${SPEC_ID}-reparation-${round + 1}.md current (fixed, files changed, left to do): after a context compaction, read it and go on.
-Before touching code, for each defect: a slip (fix the cause) or an approach that cannot hold (take another, never a second patch on it), or the environment (fix the configuration, no code).
+Before touching code, for each defect: a slip (fix the cause) or an approach that cannot hold (take another, never a second patch on it), or the environment (fix the configuration, no code). The smallest repair that holds: a constant, a bound, a message, before any new mechanism (a timer, a polling loop, a global API replaced, a home-made integrity check, exact arithmetic) — one you add anyway: why nothing smaller holds, in that defect's note.
 Re-run each reproduction (its replay script when it names one: \`<script> <url>\`; never edit a replay script — one you judge wrong → that defect's note) and the tests of what you touched, then commit on ${BR}${quickTestCommand ? `, then the quick suite once, through the suite script: \`${suiteAt(W, 'quick')}\` (FAIL → fix, commit, call it again)` : ''}; never the full suite — it runs again after you, through the same script. Commit hooks always run, never --no-verify; one fails for a reason outside your changes → "blocker" starting with "TECHNIQUE:". A test that fails now and then: never skip it, never add a sleep, never rerun it until it passes. It is one of the defects, or exercises code you change → find the cause; not found → leave the test as it is and say so in your summary. Outside them → not yours, no search for its cause: say so in your summary and go on.
 Never run commands that rewrite files outside the defects (repo-wide formatters, lockfile upgrades). A defect you judge wrong → done false and, in note, the spec sentence it contradicts, quoted.
 ${portRule(60 + round)}${RESOURCES.length ? `
@@ -1305,8 +1313,12 @@ ${COMMON_RULES}`, { model: M, effort, schema: REPAIR_SCHEMA, phase: 'Réparation
     if (dev.blocker && !dev.changed) { repairBlocker = String(dev.blocker); break }
     // A defect the developer disputes with the spec's words: its reviewer reads them when re-judging.
     for (const x of dev.perDefect || []) { const f = batch.find(y => y.n === Number(x.n)); if (f && !x.done && String(x.note || '').trim()) f.devNote = String(x.note).trim() }
+    // A compromise named on a defect born of the previous repair: the owner's to decide, never repaired again here.
+    for (const x of dev.perDefect || []) { const f = batch.find(y => y.n === Number(x.n)); const m = String((x && x.note) || '').trim().match(/^COMPROMIS\s*:\s*([\s\S]+)/i); if (f && f.backlash && !x.done && m) f.tradeoff = m[1].trim().slice(0, 600) }
     const fresh = await rejudge(batch, round + 1, dev.summary, dev.files)
-    log(`Réparation essai ${round + 1} (${M} ${effort}) — ${batch.filter(f => f.fixed).length}/${batch.length} réglé(s)${fresh ? `, ${fresh} défaut(s) causé(s) par la réparation` : ''}${lateNotes.some(x => x.round === round + 1) ? `, ${lateNotes.filter(x => x.round === round + 1).length} note(s) tardive(s), hors réparation` : ''}`)
+    const back = findings.filter(f => f.fromRepair === round + 1 && f.backlash).length
+    const trade = batch.filter(f => f.tradeoff && !f.fixed).length
+    log(`Réparation essai ${round + 1} (${M} ${effort}) — ${batch.filter(f => f.fixed).length}/${batch.length} réglé(s)${fresh ? `, ${fresh} défaut(s) causé(s) par la réparation${back ? ` (dont ${back} dans le code qu'elle a changé)` : ''}` : ''}${trade ? `, ${trade} compromis pour le propriétaire` : ''}${lateNotes.some(x => x.round === round + 1) ? `, ${lateNotes.filter(x => x.round === round + 1).length} note(s) tardive(s), hors réparation` : ''}`)
     if (dev.blocker) { repairBlocker = String(dev.blocker); break }
     halted = false
   }
@@ -1353,6 +1365,7 @@ function settle() {
     if (mine.length) {
       const st = mine.every(f => f.ciPending) ? { status: 'blocked', kind: 'externe' }
         : stopped ? { status: 'blocked', kind: 'technique', blocker: `Arrêté : ${stopped}.` }
+          : mine.some(f => f.tradeoff) && mine.every(f => f.tradeoff || f.ciPending) ? { status: 'blocked', kind: 'question', blocker: `compromis à trancher : ${mine.filter(f => f.tradeoff).map(f => f.tradeoff).join(' / ')}` }
           : !repairBlocker ? { status: 'failed' }
             : repairBlocker.includes('(panne)') ? { status: 'crashed' }
               : { status: 'blocked', kind: repairBlocker.startsWith('TECHNIQUE:') ? 'technique' : 'question', blocker: repairBlocker }
@@ -1515,7 +1528,7 @@ log(`Fin de la revue : ${counts.validated}/${counts.total} validé(s)${counts.fa
 
 // The review's journal: what each finding became and how many rounds it took — measured, so that the panel's
 // noise and its convergence are read from a report, not from memory (the owner's decision, 2/12/2026).
-const fateOf = f => f.pre ? 'antérieur à la spec' : f.fixed ? 'réparé' : f.dismissed ? (String(f.dismissed).startsWith('écartée') ? 'piste écartée' : 'piste invérifiable') : f.untried ? 'piste jamais essayée' : f.unverifiable ? 'invérifiable' : f.severity === 'minor' ? 'mineur' : f.kind === 'lead' ? 'piste' : f.ciPending ? 'en attente de la CI' : 'ouvert'
+const fateOf = f => f.pre ? 'antérieur à la spec' : f.fixed ? 'réparé' : f.tradeoff ? 'compromis' : f.dismissed ? (String(f.dismissed).startsWith('écartée') ? 'piste écartée' : 'piste invérifiable') : f.untried ? 'piste jamais essayée' : f.unverifiable ? 'invérifiable' : f.severity === 'minor' ? 'mineur' : f.kind === 'lead' ? 'piste' : f.ciPending ? 'en attente de la CI' : 'ouvert'
 const fates = findings.map(f => ({ n: f.n, criterion: f.criterion, severity: f.severity, by: f.from.map(labelOf), fate: fateOf(f), ...(f.fixed ? { round: f.fixedAt || 0 } : {}), ...(f.fromRepair ? { afterRepair: f.fromRepair } : {}) }))
 const bySource = {}
 for (const f of findings) for (const k of f.from) {
@@ -1574,6 +1587,9 @@ return {
   // What a judge noticed after a repair that the repair did not cause: one line each (by, round, note) — there at
   // the panel, reported, never repaired here.
   late: lateNotes,
+  // Defects born of a repair, in code it changed, that one setting could not settle: the two options, for the owner
+  // to choose — their criteria « bloqué », kind « question », never in relaunch.
+  tradeoffs: findings.filter(f => f.tradeoff && !f.fixed).map(f => ({ ...short(f), options: f.tradeoff, afterRepair: f.backlash })),
   // Tests that fail before the spec, proven at its base commit: outside the spec, never repaired, never a failure
   // of the review — the owner's to fix (a second spec).
   preexisting: pre,
