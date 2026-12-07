@@ -319,7 +319,9 @@ A spec ends. Once the criteria pass, the result is committed locally
 second local commit (« nettoyage : <nom> », tests re-run): the
 integration copy once squashed, any orphan copy or branch of the same
 spec (left by an interrupted run), the run's logs and state file, the suite ledger, temporary files, and
-whatever the merged change made useless. Nothing is pushed beyond the actions the
+whatever the merged change made useless. The spec file goes too once every
+criterion is validated — the code and the commits say it now; a spec with
+criteria still open is kept, trimmed to what remains. Nothing is pushed beyond the actions the
 go authorized; when the publication merged the result on the remote, the
 local branch is brought to it instead of squashed. Copies that were never
 merged, any `spec-first-*` copy or branch of another spec, remote

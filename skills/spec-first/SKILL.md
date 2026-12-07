@@ -392,7 +392,7 @@ criteria pass → commit « spec : <nom> » → clean-up sub-agent → commit «
    - delete the temporary files, probes, logs and scratch files this conversation created
    - remove what the merged change made useless: dead code, replaced files, scripts and docs about behaviour that no longer exists
    - run the project tests afterwards; put back any removal that breaks them
-   - keep the spec file (it records his criteria and decisions)
+   - the spec file: every criterion validated → delete it (the code and the commits now say it; no file restating the code is kept) · some criteria left open (accepted as is, waiting on him, blocked) → keep it, trimmed to what is still open · a second-spec draft (below) is kept
    - what can't be undone → waits for his yes (Always): `copies` with `integrated: false` (work never merged), any `spec-first-*` copy or branch of another spec, remote branches, other unmerged branches, untracked files this work didn't create, anything outside the project → listed, none touched — except what he already decided to keep: left as is, not listed again
 
 Likely secret or binary > 10 MB → never committed unasked (§4).
