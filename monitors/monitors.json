@@ -1,8 +1,0 @@
-[
-  {
-    "name": "spec-first-notes",
-    "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/watch-notes",
-    "description": "Notes IMPORTANT: des développeurs pendant un run spec-first",
-    "when": "on-skill-invoke:spec-first"
-  }
-]
