@@ -1,6 +1,6 @@
 {
   "name": "spec-first",
-  "version": "2.0.1-lean",
+  "version": "2.0.2-lean",
   "description": "Spec-first, lean: the owner sets intent and acceptance criteria; Claude builds the spec itself under a /goal loop, delegating only when it pays, then always runs an independent review whose panel it designs for the spec, then cleans up and ends.",
   "author": {
     "name": "Arthur Lorin",

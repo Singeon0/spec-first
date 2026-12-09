@@ -4,8 +4,8 @@ Claude Code plugin: the project owner sets intent and acceptance criteria; Claud
 
 This branch follows Anthropic's « Unhobbling agent harnesses » guidance (claude.dev, 2026-12-08):
 - No scripted run. After the owner's go, the main agent builds the spec itself under a `/goal` loop and delegates to sub-agents only when it pays.
-- No fixed roles, effort floors, turn caps or list sizes. The session's model and effort apply; effort is raised before instructions are added.
-- Verification stays, on finished work, for every spec however small: an independent review whose panel the main agent designs for each spec. `workflows/review.js` runs that panel in parallel and merges findings; it never chooses the panel.
+- No fixed roles, effort floors or turn caps. The session's model and effort apply; effort is raised before instructions are added. Two backstops remain: a review panel of at most 8 members, and repair rounds that stop when a round closes no defect (five at most).
+- Verification stays, on finished work, for every spec however small: an independent review whose panel the main agent designs for each spec. `workflows/review.js` runs that panel in parallel and reports every finding and each criterion's status; it never chooses the panel. An inline spec is reviewed from its text alone (`specBrief`).
 - Problems with the task or environment are written to `.spec-first/notes/<spec>.md` and read by the review.
 
 ## Install

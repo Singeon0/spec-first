@@ -72,4 +72,58 @@ await t('member without criteria gets a schema without verdicts', async () => {
   await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'] }, { name: 'b', brief: 'y' }] }, async (p, o) => { if (o.label === 'b') schema = o.schema; return o.label === 'b' ? { findings: [], environmentProblems: [] } : ok(['1', '2']) })
   assert.equal(schema.properties.verdicts, undefined)
 })
+await t('inline spec: specBrief without specPath is accepted', async () => {
+  const { specPath, ...noPath } = base
+  let prompt
+  const r = await run({ ...noPath, specBrief: 'But : corriger le libellé.', panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'] }] }, async p => { prompt = p; return ok(['1', '2']) })
+  assert.equal(r.pass, true); assert.match(prompt, /The spec is inline/)
+})
+await t('neither specPath nor specBrief refused', async () => {
+  const { specPath, ...noPath } = base
+  assert.match((await run({ ...noPath, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'] }] }, async () => null)).error, /specPath and\/or specBrief/)
+})
+await t('criterion with one of two reviewers silent is incomplete, not pass', async () => {
+  const r = await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'] }, { name: 'b', brief: 'y', criteria: ['1'] }] }, async (p, o) => o.label === 'b' ? null : ok(['1', '2']))
+  assert.equal(r.pass, false); assert.equal(r.criteria.find(c => c.id === '1').status, 'incomplete')
+})
+await t('unproven blocking lead on a criterion makes it incomplete', async () => {
+  const r = await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'] }] }, async () =>
+    ({ ...ok(['1', '2']), findings: [{ criterion: '1', severity: 'blocking', proven: false, title: 't', proof: 'try', where: '' }] }))
+  assert.equal(r.criteria.find(c => c.id === '1').status, 'incomplete'); assert.equal(r.pass, false)
+})
+await t('partial rerun without criteria refused', async () => {
+  assert.match((await run({ ...base, partialRerun: true, panel: [{ name: 'a', brief: 'x' }] }, async () => null)).error, /cannot pass anything/)
+})
+await t('malformed answer (no findings array) counts as silent', async () => {
+  const r = await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'] }] }, async () => ({ verdicts: ok(['1', '2']).verdicts }))
+  assert.equal(r.pass, false); assert.equal(r.silent[0].error, 'malformed answer')
+})
+await t('duplicate verdicts: the worst one wins', async () => {
+  const r = await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'] }] }, async () =>
+    ({ ...ok(['1', '2']), verdicts: [...ok(['1', '2']).verdicts, { id: '1', verdict: 'fail', proof: 'broken' }] }))
+  assert.equal(r.criteria.find(c => c.id === '1').status, 'fail'); assert.equal(r.pass, false)
+})
+await t('unknown verdict value is treated as unverifiable', async () => {
+  const r = await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'] }] }, async () =>
+    ({ ...ok(['1', '2']), verdicts: [{ id: '1', verdict: 'ok', proof: '' }, { id: '2', verdict: 'pass', proof: '' }] }))
+  assert.equal(r.criteria.find(c => c.id === '1').status, 'unverifiable'); assert.equal(r.pass, false)
+})
+await t('invalid inputs refused, not ignored', async () => {
+  const P = [{ name: 'a', brief: 'x', criteria: ['1', '2'] }]
+  assert.match((await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'], effort: 'hihg' }] }, async () => null)).error, /effort "hihg" is invalid/)
+  assert.match((await run({ ...base, panel: [...P, { name: 'b' }] }, async () => null)).error, /panel\[1\] needs a non-empty name and brief/)
+  assert.match((await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: '1' }] }, async () => null)).error, /must be an array/)
+  assert.match((await run({ ...base, criteria: [{ id: 'general', text: 'x' }], panel: P }, async () => null)).error, /cannot be "general"/)
+  assert.match((await run({ ...base, criteria: [null], panel: P }, async () => null)).error, /criteria\[0\]/)
+})
+await t('severity "constructor" does not crash and counts as major', async () => {
+  const r = await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'] }] }, async () =>
+    ({ ...ok(['1', '2']), findings: [{ criterion: '2', severity: 'constructor', proven: true, title: 't', proof: 'p', where: '' }] }))
+  assert.equal(r.open[0].severity, 'major'); assert.equal(r.pass, false)
+})
+await t('a finding cannot spoof its author', async () => {
+  const r = await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'] }] }, async () =>
+    ({ ...ok(['1', '2']), findings: [{ by: 'someone-else', criterion: '2', severity: 'minor', proven: false, title: 't', proof: 'p', where: '' }] }))
+  assert.equal(r.minor[0].by, 'a')
+})
 console.log(`${n} tests passed`)

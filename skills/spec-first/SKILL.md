@@ -45,7 +45,7 @@ A publication (release, merged MR, pinned version) is a criterion like the other
 
 A second opinion on the spec before the go is useful when the spec is long or touches several systems; a short spec does not need one. If you ask for one, say what you want checked (testability, contradictions with recorded decisions, cost of a criterion versus what he would notice), and fix wording yourself; only what changes the outcome goes to him.
 
-Small reversible task: a one-sentence spec inline, no questions. It still gets its review (§6).
+Small reversible task: a one-sentence spec inline, no questions. It still gets its review (§6), with that sentence and its criteria passed as `specBrief`.
 
 ## 4. Before the go
 
@@ -85,10 +85,10 @@ The review is the reason he invokes spec-first: every spec gets one, however sma
 - **What to check**: every criterion, on the real result (run it, drive it, measure it), plus what the spec could not list: unintended side effects, regressions, security, the owner's intent versus a convenient reading.
 - **Who checks**: one to eight members (`panel: [{name, brief, criteria, effort?}]`), each with the part of the work it needs: a set of criteria to verify live, a user journey, an area of the code, a risk. Every criterion goes to at least one member. A one-line spec gets one member; a large spec with a UI may get several testers, each with its own ports and browser context. Leave effort unset unless an area is subtle or risky.
 - **Proof**: a defect counts when it comes with a reproduction. An unproven blocking lead stops the pass until someone tries it.
-- **Repair**: you fix the proven blocking or major defects, then call the workflow again with `partialRerun: true` and the members that found them, after the full suite passes. Three rounds at most; what still fails becomes a stop point. Minor findings are reported in one line, not repaired.
+- **Repair**: you fix the proven blocking or major defects and try the blocking leads, run the full suite, then call the workflow again with `partialRerun: true`: the members that found defects, those that did not answer, and every criterion the repair could affect. Defects from earlier rounds stay open until a re-run clears them. Keep repairing while each round closes defects; when a round closes none, or after five rounds, what still fails becomes a stop point. Minor findings are reported in one line, not repaired.
 - **Tests that already failed before the spec** (checked at its base commit) are not the spec's defects: reported, not repaired.
 
-If the workflow is unavailable, run the same panel with the Agent tool and apply the same pass rule: every criterion « pass » from a member, no proven blocking or major defect, no untried blocking lead.
+If the workflow is unavailable, run the same panel with the Agent tool and apply the same pass rule: every member answered, every criterion « pass » from each member that had it, no proven blocking or major defect, no untried blocking lead.
 
 Publication actions his go authorized run after the review passes and the CI is green on that commit, checked from outside.
 
@@ -99,18 +99,15 @@ Only three:
 - **Truly blocked**: what only he can provide (a device, an access, a decision), or a technical block you could not lift, with its cause and the one action that lifts it. Said once.
 - **The spec must change**: the change you propose, as a yes/no.
 
-A stop point comes once everything else is done: never park the run on a question while other work can go on. Before stopping early, commit the work locally (« spec : <nom> (étape N) »).
+A stop point comes once everything else is done: never park the run on a question while other work can go on. Before stopping early, commit the work locally.
 
 ## 8. The end
 
-```
-criteria pass → commit « spec : <nom> » → clean-up commit « nettoyage : <nom> » → last reply → stop
-```
-
-- « spec : <nom> »: the result and the ticked spec, a local commit. If the publication already merged it remotely, bring his branch there with `git pull --ff-only` instead.
-- « nettoyage : <nom> »: remove what this work left behind (scratch files, temporary branches and worktrees) and what the change made useless (dead code, docs about removed behaviour); run the tests after and put back any removal that breaks them. Delete the spec file when every criterion passed; keep it trimmed to what is open otherwise. Keep `.spec-first/notes/<spec>.md`: it is the evidence a later harness audit reads. Anything that cannot be undone (unmerged work, other branches, remote branches, files this work did not create) is listed for his yes, untouched.
+Once the review passes:
+- Commit the result and the ticked spec locally, in the project's commit style. If the publication already merged it remotely, bring his branch there with `git pull --ff-only` instead.
+- Clean up, in its own commit: remove what this work left behind (scratch files, temporary branches and worktrees) and what the change made useless (dead code, docs about removed behaviour); run the tests after and put back any removal that breaks them. Delete the spec file when every criterion passed; keep it trimmed to what is open otherwise. Keep `.spec-first/notes/<spec>.md`: it is the evidence a later harness audit reads. Anything that cannot be undone (unmerged work, other branches, remote branches, files this work did not create) is listed for his yes, untouched.
 - Last reply: say the spec is done, then what he needs to judge it: the result in his terms, each criterion's verdict, the review in one line (findings, repaired, minor), notes worth his attention, what left the machine, and any clean-up point needing his yes last.
-- What the work revealed beyond the spec goes into a second spec file headed « Brouillon — pas encore de go », mentioned in one line. Nothing else: no next steps, no offers.
+- What the work revealed beyond the spec goes into a draft spec file, marked as not approved, mentioned in one line. Nothing else: no next steps, no offers.
 
 After the end, a message about this spec (an unmet criterion, an added criterion after his yes on its text) is handled in this spec, with a review of the change. A new subject belongs in a new conversation.
 
