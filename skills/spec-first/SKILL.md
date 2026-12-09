@@ -45,16 +45,16 @@ A publication (release, merged MR, pinned version) is a criterion like the other
 
 A second opinion on the spec before the go is useful when the spec is long or touches several systems; a short spec does not need one. If you ask for one, say what you want checked (testability, contradictions with recorded decisions, cost of a criterion versus what he would notice), and fix wording yourself; only what changes the outcome goes to him.
 
-Small reversible task: a one-sentence spec inline, no questions.
+Small reversible task: a one-sentence spec inline, no questions. It still gets its review (§6).
 
 ## 4. Before the go
 
-Check these yourself, non-interactively, so the run never discovers them at 3 a.m.:
-- **Git**: repository top (`git rev-parse --show-toplevel`; a sub-project with its own `.git` is its own repository). Nothing uncommitted but the spec; other changes in progress → one line in the go request, and his go means you commit them first as « travail en cours avant la spec <nom> ». Never stash or discard his work. A likely secret or a file over 10 MB is never committed unasked.
-- **Limites**: for each criterion, every way it can be met; one that cannot be met without crossing a limit goes in the go request with the limit quoted and your recommendation.
-- **Accesses**: registries, SSH hosts, tokens, push and merge rights, CI runners the criteria need. Missing → in the go request, with the one action that fixes it. Work that does not need it proceeds anyway.
-- **External actions**: list in one line everything that will leave the machine (push, MR, CI, merge, tag, publish). His go authorizes exactly those; nothing unlisted leaves the machine.
-- **Estimate**: duration and tokens, labelled « estimé », from the size of the spec or from this project's history when there is one.
+Check what would otherwise stop the run while he is away:
+- **Git**: the repository top (`git rev-parse --show-toplevel`; a sub-project with its own `.git` is its own repository), and work in progress that is not the spec: say it in one line of the go request; with his go you may commit or stash it before starting. Never discard it. A likely secret or a file over 10 MB is never committed unasked.
+- **Limites**: a criterion you can see no way to meet without crossing one goes in the go request, with the limit quoted and your recommendation.
+- **Accesses** the criteria need (registries, SSH hosts, tokens, push and merge rights, CI runners): missing → in the go request with the one action that fixes it.
+- **External actions**: list in one line what will leave the machine (push, MR, CI, merge, tag, publish). His go authorizes exactly those.
+- **Duration**: a rough estimate labelled « estimé », so he knows whether to wait or leave.
 
 A go is his explicit approval of this spec in this session. An ambiguous « ok » or an earlier session's go is not one.
 
@@ -74,21 +74,21 @@ How you work during the run is your call. What matters:
 - **Plan with real signals.** Check the date and elapsed time (`date`) and your usage when a run is long; finish the spec rather than stopping early to report progress. A usage limit is a stop like any other: commit what is done locally first.
 - **Decide what the spec leaves open** when it blocks nothing and can be undone: log it under « Décisions prises pendant le run » in the spec, and carry on.
 - **Report problems with the task or the environment** (a missing file, a credential that does not work, a tool that fails silently, a spec assumption that proves false) in `.spec-first/notes/<spec>.md`, one dated line each. Sub-agents you start get the same file. These lines feed the review and the end report.
-- **Keep the turn going.** Until a stop point, every message carries a tool call; progress goes in that message, in criteria terms (« 3 critères sur 7 développés. »). A long command goes to the background with its output in a file; do not poll in a loop.
+- **Progress** is reported in criteria terms (« 3 critères sur 7 développés. »). A long command goes to the background with its output in a file.
 - **External waits** (CI, registry, human review) are not stops: watch them from outside (a background check, `Monitor`, or `ScheduleWakeup` for long ones) while you work on the rest.
 
 Use the model and effort of the session for your own work. For a sub-agent, pick the effort the piece needs; if a result looks shallow, raise the effort before adding instructions.
 
-## 6. The review: independent, and designed by you
+## 6. The review: always, independent, designed by you
 
-A criterion is ticked only after someone other than its author checked it on the real result. You design that review for this spec:
+The review is the reason he invokes spec-first: every spec gets one, however small, and you never tick a criterion yourself. It runs through the plugin's `spec-first:review` workflow, which starts your panel in parallel, checks that every criterion has a reviewer, and returns each criterion's status and whether the review passes. You design the panel for this spec:
 - **What to check**: every criterion, on the real result (run it, drive it, measure it), plus what the spec could not list: unintended side effects, regressions, security, the owner's intent versus a convenient reading.
-- **Who checks**: as many independent sub-agents as the spec warrants, each given the spec, the diff from the spec's base commit and the instruction to try to break it. Give each one the part of the work it needs (a set of criteria, a user journey, an area of the code); a role name is optional. A small spec may need one reviewer; a large one with a UI may need a few testers working in parallel, each with its own ports and browser context.
-- **Proof**: a defect counts when it comes with a reproduction (command and output, or steps and what was observed). A suspicion without one is tried once by a tester, or reported as a lead.
-- **Repair**: you fix the proven blocking or major defects yourself (or delegate), then the reviewer that found each one re-checks it and the full suite runs again. Three rounds at most; what still fails becomes a stop point. Minor findings are reported in one line, not repaired.
+- **Who checks**: one to eight members (`panel: [{name, brief, criteria, effort?}]`), each with the part of the work it needs: a set of criteria to verify live, a user journey, an area of the code, a risk. Every criterion goes to at least one member. A one-line spec gets one member; a large spec with a UI may get several testers, each with its own ports and browser context. Leave effort unset unless an area is subtle or risky.
+- **Proof**: a defect counts when it comes with a reproduction. An unproven blocking lead stops the pass until someone tries it.
+- **Repair**: you fix the proven blocking or major defects, then call the workflow again with `partialRerun: true` and the members that found them, after the full suite passes. Three rounds at most; what still fails becomes a stop point. Minor findings are reported in one line, not repaired.
 - **Tests that already failed before the spec** (checked at its base commit) are not the spec's defects: reported, not repaired.
 
-The plugin's `spec-first:review` workflow runs such a panel in parallel from a list you write (`panel: [{name, brief, criteria?, effort?}]`) and returns the findings merged; use it when the panel has several members, or do the same with the Agent tool. It never decides the panel for you.
+If the workflow is unavailable, run the same panel with the Agent tool and apply the same pass rule: every criterion « pass » from a member, no proven blocking or major defect, no untried blocking lead.
 
 Publication actions his go authorized run after the review passes and the CI is green on that commit, checked from outside.
 
@@ -108,8 +108,8 @@ criteria pass → commit « spec : <nom> » → clean-up commit « nettoyage : <
 ```
 
 - « spec : <nom> »: the result and the ticked spec, a local commit. If the publication already merged it remotely, bring his branch there with `git pull --ff-only` instead.
-- « nettoyage : <nom> »: remove what this work left behind (scratch files, temporary branches and worktrees, notes once used) and what the change made useless (dead code, docs about removed behaviour); run the tests after and put back any removal that breaks them. Delete the spec file when every criterion passed; keep it trimmed to what is open otherwise. Anything that cannot be undone (unmerged work, other branches, remote branches, files this work did not create) is listed for his yes, untouched.
-- Last reply: « La spec est terminée. », then the result in his terms, the criteria with their verdicts, the review in one line (« mesuré » : findings, repaired, minor), the notes worth his attention, what left the machine, one line on the clean-up, then « Pour un autre sujet, ouvre une nouvelle conversation. » A clean-up point needing his yes is the very last line.
+- « nettoyage : <nom> »: remove what this work left behind (scratch files, temporary branches and worktrees) and what the change made useless (dead code, docs about removed behaviour); run the tests after and put back any removal that breaks them. Delete the spec file when every criterion passed; keep it trimmed to what is open otherwise. Keep `.spec-first/notes/<spec>.md`: it is the evidence a later harness audit reads. Anything that cannot be undone (unmerged work, other branches, remote branches, files this work did not create) is listed for his yes, untouched.
+- Last reply: say the spec is done, then what he needs to judge it: the result in his terms, each criterion's verdict, the review in one line (findings, repaired, minor), notes worth his attention, what left the machine, and any clean-up point needing his yes last.
 - What the work revealed beyond the spec goes into a second spec file headed « Brouillon — pas encore de go », mentioned in one line. Nothing else: no next steps, no offers.
 
 After the end, a message about this spec (an unmet criterion, an added criterion after his yes on its text) is handled in this spec, with a review of the change. A new subject belongs in a new conversation.
@@ -118,5 +118,5 @@ After the end, a message about this spec (an unmet criterion, an added criterion
 
 - Irreversible actions need his explicit yes: production data, deleting what he cannot get back, force-push or rewriting shared history, anything sent outside the machine. His go on a spec covers exactly the external actions it listed.
 - Local edits, local commits, new branches, temporary files, processes you started are yours to manage.
-- Commits stay local and are never rewritten: no amend, no rebase, no `--no-verify`. A commit hook that fails on the run's own files → fix the cause; on code outside the run → technical block.
+- Local history of the run is yours: amend and stash are allowed. Never rewrite a commit already pushed, never rebase shared history, never `--no-verify`. A commit hook that fails on the run's own files → fix the cause; on code outside the run → technical block.
 - A security problem outside the scope → flag it first in your next report; fixing it is a second spec.
