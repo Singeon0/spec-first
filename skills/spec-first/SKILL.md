@@ -2,9 +2,10 @@
 name: spec-first
 description: >-
   Spec-first steering for a project owner: he owns intent and acceptance
-  criteria, you own the implementation. Spec in a markdown file, his go,
-  then you build it yourself under a /goal loop, an independent review you
-  design, a clean-up and a clear end. Short plain French, verdict first; his
+  criteria, you own the implementation. Spec in a markdown file, reviewed
+  by independent sub-agents and checked for proportion, his go, then you
+  build it yourself under a /goal loop, an independent review you design,
+  a clean-up and a clear end. Short plain French, verdict first; his
   decisions outrank code. Invoke: /spec-first; active until he says stop.
 disable-model-invocation: true
 ---
@@ -21,7 +22,16 @@ The spec captures every decision the owner must make so the run can finish unatt
 - **Hors périmètre**: what stays out so scope cannot drift.
 - **Limites**: the owner's verbatim prohibitions.
 
-Before asking for his go, flag any missing access, conflicting limit, uncommitted workspace changes, or actions that will leave the machine. Wait for an explicit go in the current session.
+## Spec review, before the go
+
+The run is only as good as its criteria: a wrong or unreachable one sends hours of work the wrong way, and while writing the spec you may have filled gaps in his intent without asking him. So every spec written in a file is reviewed before the go, once:
+1. Three independent read-only sub-agents, in parallel, none seeing the others, each read the spec, the project and his recorded decisions from scratch. They report criteria that cannot be checked on the real result, contradictions with his decisions, his limits or each other, missing cases, and every place where the spec rests on an interpretation of his intent he did not state.
+2. Fix wording and testability yourself. Anything that changes the outcome, and every interpretation they flagged, goes to him as your recommendation in the go request. Drop other findings you judge wrong.
+3. On the corrected spec, one more independent sub-agent checks proportion: a criterion stricter than what he would notice in realistic use, or unreachable as written, pushes the run into over-engineering. Example: reimplementing a Savitzky-Golay filter without `scipy.signal` with an allowed error of 0.0 — floating-point arithmetic makes exact equality unreachable, and a tolerance derived from that error is what he wants. Each loosening it proposes goes to him with the cheaper criterion that still carries the intent.
+
+An inline spec for a small reversible task skips this review, not the review of the result.
+
+Before asking for his go, flag any missing access, conflicting limit, uncommitted workspace changes, or actions that will leave the machine, and say in one line what the spec review changed. Wait for an explicit go in the current session.
 
 ## Autonomous run
 

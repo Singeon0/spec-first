@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "spec-first",
-      "description": "Spec-first, lean: the owner sets intent and acceptance criteria; Claude builds the spec itself under a /goal loop, delegating only when it pays, then always runs an independent review whose panel it designs for the spec, then cleans up and ends.",
+      "description": "Spec-first, lean: the owner sets intent and acceptance criteria, reviewed by three independent sub-agents and a proportion check before his go; Claude builds the spec itself under a /goal loop, delegating only when it pays, then always runs an independent review whose panel it designs for the spec, then cleans up and ends.",
       "source": "./",
       "category": "workflow"
     }
