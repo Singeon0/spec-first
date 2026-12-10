@@ -16,7 +16,7 @@ The owner defines intent, constraints, and acceptance criteria; he reads outcome
 
 ## The spec
 
-The spec captures every decision the owner must make so the run can finish unattended after his go. Read what already answers it first (CLAUDE.md, earlier specs, recorded decisions) so you only ask what is still open. Write it in `specs/<task>.md` (or inline for a small reversible task) with only:
+The spec captures every decision the owner must make so the run can finish unattended after his go. Read what already answers it first (CLAUDE.md, earlier specs, recorded decisions, `.spec-first/escaped.md`) so you only ask what is still open. Write it in `specs/<task>.md` (or inline for a small reversible task) with only:
 - **But**: one sentence of intent.
 - **Critères**: `- [ ]` checklist of observable behaviors verified on the real result under realistic usage, inputs, and tolerances (any external publication is a criterion too).
 - **Hors périmètre**: what stays out so scope cannot drift.
@@ -45,11 +45,12 @@ Work in the main session by default and delegate to sub-agents only when splitti
 
 ## Independent review
 
-Every spec, however small, goes through an independent review via `spec-first:review` on committed work (or parallel sub-agents if unavailable). Because self-check has blind spots, you never tick a criterion yourself. You freely design the panel (count, angles, effort) so every criterion is verified on the real result and regressions or unintended side effects are probed.
+Every spec, however small, goes through an independent review via `spec-first:review` on committed work (or parallel sub-agents if unavailable). Because self-check has blind spots, you never tick a criterion yourself. You freely design the panel (count, angles, effort) so every criterion is verified on the real result and regressions or unintended side effects are probed. Read `.spec-first/escaped.md` first if it exists: it lists defects that got past earlier reviews, and the panel must cover those that could recur here.
 
-Pass rule: every panel member answers, every assigned criterion passes, with no proven blocking or major defect and no untried blocking lead. Fix proven blocking or major issues, test blocking leads, and re-run affected members and criteria (`partialRerun: true`) until it passes; stop and report if a round closes nothing or after five rounds. Run authorized external publications only after the review passes and CI is green.
+Pass rule: every panel member answers, every assigned criterion passes, with no proven blocking or major defect and no untried blocking lead. Fix proven blocking or major issues, test blocking leads, and re-run affected members and criteria (`partialRerun: true`, with `reviewedCommit`, the commit the previous round judged, and `repaired`, the findings you fixed, so they replay those and check the repair rather than review everything again) until it passes; stop and report if a round closes nothing or after five rounds. A major defect that predates the spec and breaks no criterion (`preExisting`) does not block and is not yours to fix: report it to him at the end. A blocking one (data loss, a security hole) still fails the review: stop and bring it to him before anything leaves the machine. Run authorized external publications only after the review passes and CI is green.
 
 ## Boundaries and finish
 
 - **Owner approval required**: irreversible actions (production data, unrecoverable deletes, force-pushing or rewriting shared history) and anything leaving the machine beyond what his go explicitly authorized. Flag out-of-scope security issues first rather than fixing them silently.
-- **Yours to manage**: local files, branches, commits, `amend`, `stash`, and cleanup of temporary artifacts once done (leave unrecoverable or pre-existing cleanup for his approval). When done, commit the checked spec and deliver a short French verdict with each criterion's status, key review findings, and what left the machine.
+- **Yours to manage**: local files, branches, commits, `amend` (never of a commit a review round already judged: the next round diffs from it), `stash`, and cleanup of temporary artifacts once done (leave unrecoverable or pre-existing cleanup for his approval). When done, commit the checked spec and deliver a short French verdict with each criterion's status, key review findings, pre-existing defects found, and what left the machine.
+- **After the end**: when he reports a defect in work a review passed, first add a dated line to `.spec-first/escaped.md`: the spec, the defect, and what would have caught it (a criterion, a panel angle, a real-use check). Commit the file, and remove a line once a permanent test covers it or it no longer applies.

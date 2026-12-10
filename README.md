@@ -8,6 +8,7 @@ This branch follows Anthropic's « Unhobbling agent harnesses » guidance (claud
 - No fixed roles, effort floors or turn caps. The session's model and effort apply; effort is raised before instructions are added. Two backstops remain: a review panel of at most 8 members, and repair rounds that stop when a round closes no defect (five at most).
 - Verification stays, on finished work, for every spec however small: an independent review whose panel the main agent designs for each spec. `workflows/review.js` runs that panel in parallel and reports every finding and each criterion's status; it never chooses the panel. An inline spec is reviewed from its text alone (`specBrief`).
 - Problems with the task or environment are written to `.spec-first/notes/<spec>.md` and read by the review.
+- From Anthropic's « Our PRs doubled every 45 days » (claude.dev, 2026-12-08): a re-run after a repair replays the repaired defects and checks the repair diff instead of reviewing everything again; a major defect that predates the spec and breaks no criterion is reported to the owner without blocking (a blocking one still blocks; a member marks a defect pre-existing only after checking it at the base commit); a repeated defect is one finding with its places; defects the owner finds after the end are recorded in `.spec-first/escaped.md` (committed, pruned once covered; only while the skill is active, so invoke `/spec-first` to report one) and read when the next spec and panel are written.
 
 ## Install
 

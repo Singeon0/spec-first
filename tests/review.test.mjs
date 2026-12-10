@@ -126,4 +126,83 @@ await t('a finding cannot spoof its author', async () => {
     ({ ...ok(['1', '2']), findings: [{ by: 'someone-else', criterion: '2', severity: 'minor', proven: false, title: 't', proof: 'p', where: '' }] }))
   assert.equal(r.minor[0].by, 'a')
 })
+const F = o => ({ criterion: 'general', severity: 'major', proven: true, title: 't', proof: 'p', where: '', preExisting: false, ...o })
+await t('pre-existing defect that breaks no criterion is set apart and does not block', async () => {
+  const r = await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'] }] }, async () =>
+    ({ ...ok(['1', '2']), findings: [F({ preExisting: true }), F({ preExisting: true, proven: false }), F({ preExisting: true, severity: 'minor' })] }))
+  assert.equal(r.pass, true); assert.equal(r.preExisting.length, 2); assert.equal(r.open.length, 0); assert.equal(r.leads.length, 0); assert.equal(r.minor.length, 1)
+})
+await t('pre-existing defect on a criterion still blocks', async () => {
+  const r = await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'] }] }, async () =>
+    ({ ...ok(['1', '2']), findings: [F({ preExisting: true, criterion: '2' })] }))
+  assert.equal(r.pass, false); assert.equal(r.preExisting.length, 0); assert.equal(r.criteria.find(c => c.id === '2').status, 'fail')
+})
+await t('preExisting must be exactly true to set a defect apart', async () => {
+  const r = await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'] }] }, async () =>
+    ({ ...ok(['1', '2']), findings: [F({ preExisting: 'yes' })] }))
+  assert.equal(r.pass, false); assert.equal(r.open.length, 1)
+})
+await t('every member is asked for patterns and preExisting', async () => {
+  let prompt, schema
+  await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'] }] }, async (p, o) => { prompt = p; schema = o.schema; return ok(['1', '2']) })
+  assert.match(prompt, /describe the pattern once/); assert.match(prompt, /already there at abc1234/)
+  assert.ok(schema.properties.findings.items.required.includes('preExisting'))
+  assert.doesNotMatch(prompt, /re-check after repairs/)
+})
+await t('re-run after a repair: members get the repair diff and the repaired defects', async () => {
+  let prompt
+  const r = await run({ ...base, partialRerun: true, reviewedCommit: 'def5678', repaired: [F({ criterion: '2', title: 'Crash export', proof: 'make export', where: 'export.js' }), 'Libellé faux'],
+    panel: [{ name: 'a', brief: 'x', criteria: ['2'] }] }, async p => { prompt = p; return ok(['2']) })
+  assert.equal(r.pass, true)
+  assert.match(prompt, /re-check after repairs/); assert.match(prompt, /diff def5678\.\.HEAD/)
+  assert.match(prompt, /- Crash export \(criterion 2\) — export\.js\n  reproduction: make export/); assert.match(prompt, /- Libellé faux/)
+})
+await t('repair inputs refused when invalid or outside a partial re-run', async () => {
+  const P = [{ name: 'a', brief: 'x', criteria: ['1', '2'] }]
+  assert.match((await run({ ...base, reviewedCommit: 'def5678', panel: P }, async () => null)).error, /go with partialRerun/)
+  assert.match((await run({ ...base, repaired: ['x'], panel: P }, async () => null)).error, /go with partialRerun/)
+  assert.match((await run({ ...base, partialRerun: true, reviewedCommit: 'HEAD~1', panel: P }, async () => null)).error, /reviewedCommit must be/)
+  assert.match((await run({ ...base, partialRerun: true, repaired: 'x', panel: P }, async () => null)).error, /repaired must be an array/)
+  assert.match((await run({ ...base, partialRerun: true, repaired: [{}], panel: P }, async () => null)).error, /repaired\[0\] needs a title/)
+})
+await t('pre-existing blocking defect (data loss, security) still blocks, proven or not', async () => {
+  const P = [{ name: 'a', brief: 'x', criteria: ['1', '2'] }]
+  const r = await run({ ...base, panel: P }, async () => ({ ...ok(['1', '2']), findings: [F({ preExisting: true, severity: 'blocking' })] }))
+  assert.equal(r.pass, false); assert.equal(r.open.length, 1); assert.equal(r.preExisting.length, 0)
+  const l = await run({ ...base, panel: P }, async () => ({ ...ok(['1', '2']), findings: [F({ preExisting: true, severity: 'blocking', proven: false })] }))
+  assert.equal(l.pass, false); assert.equal(l.blockingLeads.length, 1)
+})
+await t('pre-existing with a malformed criterion or severity still blocks', async () => {
+  for (const bad of [{ criterion: '99' }, { criterion: '' }, { criterion: 'critère 2' }, { severity: 'grave' }]) {
+    const r = await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'] }] }, async () => ({ ...ok(['1', '2']), findings: [F({ preExisting: true, ...bad })] }))
+    assert.equal(r.pass, false, JSON.stringify(bad)); assert.equal(r.open.length, 1); assert.equal(r.preExisting.length, 0)
+  }
+})
+await t('pre-existing unproven blocking lead on a criterion leaves it incomplete', async () => {
+  const r = await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'] }] }, async () =>
+    ({ ...ok(['1', '2']), findings: [F({ preExisting: true, criterion: '1', severity: 'blocking', proven: false })] }))
+  assert.equal(r.pass, false); assert.equal(r.blockingLeads.length, 1); assert.equal(r.criteria.find(c => c.id === '1').status, 'incomplete')
+})
+await t('every member sees the criteria it was not given, and the proof rule for preExisting', async () => {
+  const prompts = {}
+  await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'] }, { name: 'b', brief: 'y' }, { name: 'c', brief: 'z', criteria: ['1'] }] },
+    async (p, o) => { prompts[o.label] = p; return o.label === 'a' ? ok(['1', '2']) : o.label === 'c' ? ok(['1']) : { findings: [], environmentProblems: [] } })
+  assert.doesNotMatch(prompts.a, /other criteria of the spec/)
+  assert.match(prompts.b, /other criteria of the spec[^\n]*\n- 1: a\n- 2: b\n/)
+  assert.match(prompts.c, /other criteria of the spec[^\n]*\n- 2: b\n/)
+  assert.match(prompts.b, /only after you checked it at that commit/); assert.match(prompts.b, /one finding per criterion it breaks/)
+})
+await t('partial re-run: reviewedCommit alone, repaired alone or neither are accepted', async () => {
+  const P = [{ name: 'a', brief: 'x', criteria: ['2'] }]
+  let prompt
+  const go = async extra => { const r = await run({ ...base, partialRerun: true, ...extra, panel: P }, async p => { prompt = p; return ok(['2']) }); assert.equal(r.pass, true) }
+  await go({ reviewedCommit: 'def5678' }); assert.match(prompt, /diff def5678\.\.HEAD/); assert.doesNotMatch(prompt, /defects that were repaired/)
+  await go({ repaired: ['Crash export'] }); assert.match(prompt, /- Crash export/); assert.doesNotMatch(prompt, /previous round judged/)
+  await go({}); assert.doesNotMatch(prompt, /re-check after repairs/)
+})
+await t('repaired: empty list outside a partial re-run and untitled entries refused', async () => {
+  const P = [{ name: 'a', brief: 'x', criteria: ['1', '2'] }]
+  assert.match((await run({ ...base, repaired: [], panel: P }, async () => null)).error, /go with partialRerun/)
+  for (const bad of ['   ', null, 42]) assert.match((await run({ ...base, partialRerun: true, repaired: [bad], panel: P }, async () => null)).error, /repaired\[0\] needs a title/)
+})
 console.log(`${n} tests passed`)

@@ -1,7 +1,7 @@
 export const meta = {
   name: 'review',
-  description: 'spec-first review with a panel the caller designs: each member gets the spec, the diff since the spec\'s base commit and its own brief, works in parallel with the others, tries to break the result, and returns findings with proof plus verdicts on the criteria it was given. Returns every finding (none merged away), each criterion\'s status and whether the review passes. It does not repair: the caller fixes, then calls it again with partialRerun: true and the members to re-run.',
-  whenToUse: 'Called by the spec-first skill for every review of a spec, once its work is committed. args: { specPath?, specBrief?, projectRoot, baseCommit, criteria: [{ id, text }], panel: [{ name, brief, criteria?: [ids], effort?: "low"|"medium"|"high"|"xhigh"|"max", model? }], workdir?, notesFile?, partialRerun? } with absolute paths; specPath, specBrief or both (an inline spec has only specBrief). panel: 1 to 8 members, written for this spec; each brief says what to look at and how (criteria to verify live, a user journey, an area of the code, a risk). Omit effort and model to use the defaults; raise effort for a risky or subtle area. partialRerun: true when re-checking repairs with some members only; they must carry the criteria the repair could affect, and pass then covers those criteria.',
+  description: 'spec-first review with a panel the caller designs: each member gets the spec, the diff since the spec\'s base commit and its own brief, works in parallel with the others, tries to break the result, and returns findings with proof plus verdicts on the criteria it was given. Returns every finding (none merged away), each criterion\'s status and whether the review passes. A major defect that predates the spec and breaks no criterion comes back apart (preExisting) and does not block; a blocking one still blocks. It does not repair: the caller fixes, then calls it again with partialRerun: true and the members to re-run.',
+  whenToUse: 'Called by the spec-first skill for every review of a spec, once its work is committed. args: { specPath?, specBrief?, projectRoot, baseCommit, criteria: [{ id, text }], panel: [{ name, brief, criteria?: [ids], effort?: "low"|"medium"|"high"|"xhigh"|"max", model? }], workdir?, notesFile?, partialRerun?, reviewedCommit?, repaired? } with absolute paths; specPath, specBrief or both (an inline spec has only specBrief). panel: 1 to 8 members, written for this spec; each brief says what to look at and how (criteria to verify live, a user journey, an area of the code, a risk). Omit effort and model to use the defaults; raise effort for a risky or subtle area. partialRerun: true when re-checking repairs with some members only; they must carry the criteria the repair could affect, and pass then covers those criteria. After a repair, also pass reviewedCommit (the commit the previous round judged) and repaired (the findings that were fixed, as that round returned them): the members then replay those and check the repair instead of reviewing everything again.',
   phases: [
     { title: 'Revue', detail: 'the panel the caller wrote, in parallel' },
   ],
@@ -58,6 +58,19 @@ if (!partial) {
   if (uncovered.length) return { error: `criteria no member was given: ${uncovered.join(', ')}. Every criterion needs at least one member on a full review.` }
 }
 
+const reviewed = input.reviewedCommit != null ? String(input.reviewedCommit).trim() : ''
+if (reviewed && !/^[0-9a-f]{7,64}$/i.test(reviewed)) return { error: 'reviewedCommit must be the commit the previous round judged (7 to 64 hex characters).' }
+if (input.repaired != null && !Array.isArray(input.repaired)) return { error: 'repaired must be an array of the findings that were fixed (as the previous round returned them, or their titles).' }
+const repaired = []
+for (let i = 0; i < (input.repaired || []).length; i++) {
+  const f = input.repaired[i]
+  const o = f && typeof f === 'object' ? f : {}
+  const title = String(typeof f === 'string' ? f : o.title || '').trim()
+  if (!title) return { error: `repaired[${i}] needs a title.` }
+  repaired.push(`- ${title}${o.criterion ? ` (criterion ${o.criterion})` : ''}${o.where ? ` — ${o.where}` : ''}${o.proof ? `\n  reproduction: ${o.proof}` : ''}`)
+}
+if (!partial && (reviewed || input.repaired != null)) return { error: 'reviewedCommit and repaired describe a repair: they go with partialRerun: true.' }
+
 const root = String(input.projectRoot).replace(/\/+$/, '') || '/'
 const workdir = String(input.workdir || root).replace(/\/+$/, '') || '/'
 const q = s => `'${String(s).replace(/'/g, `'\\''`)}'`
@@ -65,6 +78,7 @@ const specLine = brief
   ? `${specPath ? `The spec is ${specPath}; its` : 'The spec is inline; its'} goal, realistic use, out-of-scope list and limits:\n<spec_brief>\n${brief}\n</spec_brief>`
   : `The spec is ${specPath}; read it first.`
 const notesLine = input.notesFile ? `\nNotes written during the work, to use as leads: ${input.notesFile}.` : ''
+const repairLine = !reviewed && !repaired.length ? '' : `\nThis is a re-check after repairs, not a new review.${reviewed ? ` The previous round judged the work up to ${reviewed}; the repairs are \`git -C ${q(workdir)} diff ${reviewed}..HEAD\`.` : ''}${repaired.length ? ` The defects that were repaired:\n${repaired.join('\n')}\nReplay each of them: one that still reproduces is a finding again.` : ''} Judge your criteria on the result as it is now and look for what the repairs broke. Do not review again what they left untouched; a defect you run into there still counts.`
 
 const finding = {
   type: 'object',
@@ -74,9 +88,10 @@ const finding = {
     proven: { type: 'boolean', description: 'true when you reproduced it' },
     title: { type: 'string', description: 'one line, in French' },
     proof: { type: 'string', description: 'the reproduction: command and decisive output, or steps and what you observed; for an unproven lead, the scenario to try. Only the decisive lines, not whole logs.' },
-    where: { type: 'string', description: 'file and function when known, else empty' },
+    where: { type: 'string', description: 'file and function when known, else empty; for a pattern, every place it occurs' },
+    preExisting: { type: 'boolean', description: 'true only when you checked that the defect was already there at the base commit and this work did not make it worse (say how in proof); false when unsure' },
   },
-  required: ['criterion', 'severity', 'proven', 'title', 'proof', 'where'],
+  required: ['criterion', 'severity', 'proven', 'title', 'proof', 'where', 'preExisting'],
 }
 const schemaFor = cids => {
   const properties = {
@@ -104,11 +119,12 @@ const schemaFor = cids => {
 const runs = panel.map(async m => {
   const { cids, effort } = m
   const crit = criteria.filter(c => cids.includes(c.id)).map(c => `- ${c.id}: ${c.text}`).join('\n')
+  const others = criteria.filter(c => !cids.includes(c.id)).map(c => `- ${c.id}: ${c.text}`).join('\n')
   const prompt = `You are reviewing finished work, independently: you did not write it, and other reviewers are working at the same time without seeing you.
 ${specLine}${notesLine}
-The work is in ${q(workdir)}; its changes are \`git -C ${q(workdir)} diff ${input.baseCommit}..HEAD\` and \`git -C ${q(workdir)} log ${input.baseCommit}..HEAD\`.
+The work is in ${q(workdir)}; its changes are \`git -C ${q(workdir)} diff ${input.baseCommit}..HEAD\` and \`git -C ${q(workdir)} log ${input.baseCommit}..HEAD\`.${repairLine}
 Your brief: ${m.brief}
-${crit ? `Give a verdict on each of these criteria, checked on the real result (run it, drive it, measure it), not by reading the code alone:\n${crit}\n` : ''}Report defects you can reproduce, with the reproduction. A suspicion you cannot reproduce is a finding with proven: false and the scenario to try. Do not modify files tracked by git; use your own ports and a scratch folder if you start the result. Answer in French in the text fields.`
+${crit ? `Give a verdict on each of these criteria, checked on the real result (run it, drive it, measure it), not by reading the code alone:\n${crit}\n` : ''}${others ? `The other criteria of the spec, so a finding can name the one it breaks (no verdict asked from you):\n${others}\n` : ''}Report defects you can reproduce, with the reproduction. A suspicion you cannot reproduce is a finding with proven: false and the scenario to try. A defect that repeats in several places is one finding per criterion it breaks: describe the pattern once and list the places in where. A defect that was already there at ${input.baseCommit} and that this work did not make worse is preExisting: true, only after you checked it at that commit and said how in proof; when unsure, false. Do not modify files tracked by git; use your own ports and a scratch folder if you start the result. Answer in French in the text fields.`
   const opts = { schema: schemaFor(cids), phase: 'Revue', label: effort ? `${m.name} (${effort})` : m.name }
   if (m.model) opts.model = m.model
   if (effort) opts.effort = effort
@@ -149,9 +165,13 @@ for (const { name, cids, result } of results) {
   }
   for (const f of result.findings) {
     if (!f || typeof f !== 'object') continue
-    const criterion = ids.includes(String(f.criterion).trim()) ? String(f.criterion).trim() : 'general'
+    const rawCriterion = String(f.criterion).trim()
+    const criterion = ids.includes(rawCriterion) ? rawCriterion : 'general'
     const severity = has(SEV, f.severity) ? f.severity : 'major'
-    findings.push({ ...f, by: name, criterion, severity, proven: f.proven === true })
+    // set aside only a well-formed, non-blocking defect the member itself filed under "general":
+    // on a criterion, blocking (data loss, a security hole) or with a malformed criterion or severity, it still blocks
+    const preExisting = f.preExisting === true && rawCriterion === 'general' && has(SEV, f.severity) && severity !== 'blocking'
+    findings.push({ ...f, by: name, criterion, severity, proven: f.proven === true, preExisting })
   }
   for (const e of Array.isArray(result.environmentProblems) ? result.environmentProblems : []) {
     if (e) environment.push({ by: name, problem: String(e) })
@@ -159,8 +179,8 @@ for (const { name, cids, result } of results) {
 }
 findings.sort((a, b) => (SEV[a.severity] - SEV[b.severity]) || (Number(b.proven) - Number(a.proven)))
 
-const open = findings.filter(f => f.proven && f.severity !== 'minor')
-const blockingLeads = findings.filter(f => !f.proven && f.severity === 'blocking')
+const open = findings.filter(f => f.proven && f.severity !== 'minor' && !f.preExisting)
+const blockingLeads = findings.filter(f => !f.proven && f.severity === 'blocking' && !f.preExisting)
 const criteriaStatus = criteria.map(c => {
   const vs = verdicts[c.id] || []
   const failing = open.some(f => f.criterion === c.id)
@@ -193,7 +213,8 @@ return {
   criteria: criteriaStatus,
   open,
   blockingLeads,
-  leads: findings.filter(f => !f.proven && f.severity === 'major'),
+  leads: findings.filter(f => !f.proven && f.severity === 'major' && !f.preExisting),
+  preExisting: findings.filter(f => f.preExisting && f.severity !== 'minor'),
   minor: findings.filter(f => f.severity === 'minor'),
   environment,
   missingVerdicts,
