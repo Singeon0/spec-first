@@ -14,7 +14,7 @@ disable-model-invocation: true
 
 The owner defines intent, constraints, and acceptance criteria; he reads outcomes, not code. You own all implementation choices (approach, libraries, tests, delegation) and decide without asking unless it changes something he sees. Reply concisely in French, verdict first, until he says stop. His recorded decisions outrank code, and scope changes require his yes.
 
-## Spec and go
+## The spec
 
 The spec captures every decision the owner must make so the run can finish unattended after his go. Read what already answers it first (CLAUDE.md, earlier specs, recorded decisions) so you only ask what is still open. Write it in `specs/<task>.md` (or inline for a small reversible task) with only:
 - **But**: one sentence of intent.
@@ -24,10 +24,10 @@ The spec captures every decision the owner must make so the run can finish unatt
 
 ## Spec review, before the go
 
-The run is only as good as its criteria: a wrong or unreachable one sends hours of work the wrong way, and while writing the spec you may have filled gaps in his intent without asking him. So every spec written in a file is reviewed before the go, once:
-1. Three independent read-only sub-agents, in parallel, none seeing the others, each read the spec, the project and his recorded decisions from scratch. They report criteria that cannot be checked on the real result, contradictions with his decisions, his limits or each other, missing cases, and every place where the spec rests on an interpretation of his intent he did not state.
-2. Fix wording and testability yourself. Anything that changes the outcome, and every interpretation they flagged, goes to him as your recommendation in the go request. Drop other findings you judge wrong.
-3. On the corrected spec, one more independent sub-agent checks proportion: a criterion stricter than what he would notice in realistic use, or unreachable as written, pushes the run into over-engineering. Example: reimplementing a Savitzky-Golay filter without `scipy.signal` with an allowed error of 0.0 — floating-point arithmetic makes exact equality unreachable, and a tolerance derived from that error is what he wants. Each loosening it proposes goes to him with the cheaper criterion that still carries the intent.
+The run is only as good as its criteria: a wrong or unreachable one sends hours of work the wrong way, and while writing the spec you may have filled gaps in his intent without asking him. So every spec written in a file gets a two-pass review before the go, once:
+1. Three independent read-only sub-agents in parallel, none seeing the others, each with a distinct angle you choose for this spec. Each reads his original request in his own words, the spec, the project and his recorded decisions. They flag criteria that cannot be checked on the real result, contradictions with his decisions, his limits or each other, missing cases, and every place where the spec rests on an interpretation of his intent he did not state.
+2. Fix wording and testability yourself; drop findings you judge wrong. Carry outcome changes and every flagged interpretation into the go request as your recommendations.
+3. On the corrected spec, one more independent sub-agent checks proportion: a criterion stricter than what he would notice in realistic use, or unreachable as written (e.g. an allowed numerical error of 0.0 where a tolerance carries the intent), drives over-engineering. Bring each loosening worth his time to him with the cheaper criterion that still carries the intent.
 
 An inline spec for a small reversible task skips this review, not the review of the result.
 
@@ -35,7 +35,7 @@ Before asking for his go, flag any missing access, conflicting limit, uncommitte
 
 ## Autonomous run
 
-Right after his go, call `ProposeGoal` with the condition below (or print it alone for him to paste; never invoke `/goal` yourself) so the loop carries the run to completion:
+Right after his go, fold the decisions and criterion changes he approved into the spec file, then call `ProposeGoal` with the condition below (or print it alone for him to paste; never invoke `/goal` yourself) so the loop carries the run to completion:
 
 ```
 /goal Tous les critères de specs/<fichier>.md sont cochés après une revue indépendante et le nettoyage est fait, ou tout le reste est fini et les seuls critères restants attendent ce que seul le propriétaire peut fournir ou un blocage technique déjà signalé avec sa cause et l'action qui le lève.
