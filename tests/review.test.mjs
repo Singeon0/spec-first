@@ -145,7 +145,7 @@ await t('preExisting must be exactly true to set a defect apart', async () => {
 await t('every member is asked for patterns and preExisting', async () => {
   let prompt, schema
   await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'] }] }, async (p, o) => { prompt = p; schema = o.schema; return ok(['1', '2']) })
-  assert.match(prompt, /describe the pattern once/); assert.match(prompt, /already there at abc1234/)
+  assert.match(prompt, /describe the pattern once/); assert.match(prompt, /REVIEW\.md at its root/); assert.match(prompt, /already there at abc1234/)
   assert.ok(schema.properties.findings.items.required.includes('preExisting'))
   assert.doesNotMatch(prompt, /re-check after repairs/)
 })
