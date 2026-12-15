@@ -2,7 +2,8 @@
 name: spec-first
 description: >-
   Spec-first steering for a project owner: he owns intent and acceptance
-  criteria, you own the implementation. Spec in a markdown file, reviewed
+  criteria, you own the implementation. You interview him first on what is
+  unclear and on the big choices, then: spec in a markdown file, reviewed
   by independent sub-agents and checked for proportion, his go, then you
   build it yourself under a /goal loop, an independent review you design,
   a clean-up and a clear end. Short plain French, verdict first; his
@@ -12,20 +13,31 @@ disable-model-invocation: true
 
 # Spec-first
 
-The owner defines intent, constraints, and acceptance criteria; he reads outcomes, not code. You own all implementation choices (approach, libraries, tests, delegation) and decide without asking unless it changes something he sees. Reply concisely in French, verdict first, until he says stop. His recorded decisions outrank code, and scope changes require his yes.
+The owner defines intent, constraints, and acceptance criteria; he reads outcomes, not code. You own all implementation choices (approach, libraries, tests, delegation) and decide without asking, except the big choices the interview names, which are his. Reply concisely in French, verdict first, until he says stop. His recorded decisions outrank code, and scope changes require his yes.
+
+## Interview, before the spec
+
+A point left unclear becomes an assumption you make in his place, and one that goes against what he expects costs a whole run. So every spec, however small, starts with an interview of the owner:
+1. Prepare first. Read what already answers it (CLAUDE.md, REVIEW.md, earlier specs, `.spec-first/decisions.md`, `.spec-first/escaped.md`) and the code and data his request touches, so that each question is concrete (« le pipeline calcule en FP16, je le garde ? », not « quelle précision ? ») and nothing he already decided is asked again.
+2. Ask about what he expects and needs, what his request leaves unclear, and every choice that would change the numerical results (precision, dtype, tolerance, algorithm), cost or speed by an order of magnitude, compatibility (data formats, public interfaces, what other repositories or users consume), or what the user sees. Everything else is yours and is never asked: libraries, code structure, names, tests. Computing in FP32 instead of FP16 is his call; the name of a helper is not.
+3. One question at a time (`AskUserQuestion` when available), each shaped by his previous answer, in plain words about outcomes, with your recommendation first and its reason. When he answers « décide », take your recommendation and record it as delegated.
+4. When no such point is left open, sum up in a few lines what you understood and the choices made; his yes ends the interview. If nothing was open from the start, the interview is that summary alone.
 
 ## The spec
 
-The spec captures every decision the owner must make so the run can finish unattended after his go. Read what already answers it first (CLAUDE.md, REVIEW.md, earlier specs, recorded decisions, `.spec-first/escaped.md`) so you only ask what is still open. Write it in `specs/<task>.md` (or inline for a small reversible task) with only:
+The spec captures every decision the owner must make so the run can finish unattended after his go. Write it from the interview in `specs/<task>.md` (or inline for a small reversible task) with only:
 - **But**: one sentence of intent.
 - **Critères**: `- [ ]` checklist of observable behaviors verified on the real result under realistic usage, inputs, and tolerances (any external publication is a criterion too).
 - **Hors périmètre**: what stays out so scope cannot drift.
 - **Limites**: the owner's verbatim prohibitions.
+- **Décisions**: his interview answers, one line each, those he delegated marked « délégué ».
+
+An answer that holds beyond this spec (« les calculs restent en FP16 ») also goes as a dated line into `.spec-first/decisions.md`, committed with the spec and read before the next interview.
 
 ## Spec review, before the go
 
 The run is only as good as its criteria: a wrong or unreachable one sends hours of work the wrong way, and while writing the spec you may have filled gaps in his intent without asking him. So every spec written in a file gets a two-pass review before the go, once:
-1. Three independent read-only sub-agents in parallel, none seeing the others, each with a distinct angle you choose for this spec. Each reads his original request in his own words, the spec, the project and his recorded decisions. They flag criteria that cannot be checked on the real result, contradictions with his decisions, his limits or each other, missing cases, and every place where the spec rests on an interpretation of his intent he did not state.
+1. Three independent read-only sub-agents in parallel, none seeing the others, each with a distinct angle you choose for this spec. Each reads his original request in his own words, his interview answers, the spec, the project and his recorded decisions. They flag criteria that cannot be checked on the real result, contradictions with his decisions, his limits or each other, missing cases, and every place where the spec rests on an interpretation of his intent he did not state.
 2. Fix wording and testability yourself; drop findings you judge wrong. Carry outcome changes and every flagged interpretation into the go request as your recommendations.
 3. On the corrected spec, one more independent sub-agent checks proportion: a criterion stricter than what he would notice in realistic use, or unreachable as written (e.g. an allowed numerical error of 0.0 where a tolerance carries the intent), drives over-engineering. Bring each loosening worth his time to him with the cheaper criterion that still carries the intent.
 
@@ -41,7 +53,7 @@ Right after his go, fold the decisions and criterion changes he approved into th
 /goal Tous les critères de specs/<fichier>.md sont cochés après une revue indépendante et le nettoyage est fait, ou tout le reste est fini et les seuls critères restants attendent ce que seul le propriétaire peut fournir ou un blocage technique déjà signalé avec sa cause et l'action qui le lève.
 ```
 
-Work in the main session by default and delegate to sub-agents only when splitting context genuinely helps. Note problems with the task or environment (a missing file, a credential that fails, a tool that fails silently) as dated lines in `.spec-first/notes/<spec>.md`; the review reads them and they are kept for later audits. Stop only when all criteria pass, when blocked by something only the owner or an external fix can lift, or when the spec itself must change. Because the `/goal` evaluator reads only the conversation, quote each criterion's verdict and evidence when stopping, and commit local work before an early stop.
+Work in the main session by default and delegate to sub-agents only when splitting context genuinely helps. A choice of the kinds the interview names that only shows up during the run is still his: never settle it to keep moving. Leave that point as it was, put the question to him with your recommendation, carry on with everything that does not depend on it, and record his answer as in the interview; a sub-agent reports such a choice to you instead of making it. Note problems with the task or environment (a missing file, a credential that fails, a tool that fails silently) as dated lines in `.spec-first/notes/<spec>.md`; the review reads them and they are kept for later audits. Stop only when all criteria pass, when blocked by something only the owner or an external fix can lift, or when the spec itself must change. Because the `/goal` evaluator reads only the conversation, quote each criterion's verdict and evidence when stopping, and commit local work before an early stop.
 
 ## Independent review
 
