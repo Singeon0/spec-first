@@ -20,8 +20,11 @@ await t('unknown criterion refused', async () => {
   assert.match((await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['9'] }] }, async () => null)).error, /not in args.criteria: 9/)
 })
 await t('panel cap', async () => {
-  const panel = Array.from({ length: 9 }, (_, i) => ({ name: `m${i}`, brief: 'x', criteria: ['1', '2'] }))
-  assert.match((await run({ ...base, panel }, async () => null)).error, /limit is 8/)
+  const panel = Array.from({ length: 6 }, (_, i) => ({ name: `m${i}`, brief: 'x', criteria: ['1', '2'] }))
+  assert.match((await run({ ...base, panel }, async () => null)).error, /limit is 5/)
+  assert.match((await run({ ...base, partialRerun: true, panel: panel.slice(0, 3) }, async () => null)).error, /limit is 2 for a re-run/)
+  assert.equal((await run({ ...base, panel: panel.slice(0, 5) }, async () => ok(['1', '2']))).pass, true)
+  assert.equal((await run({ ...base, partialRerun: true, panel: panel.slice(0, 2) }, async () => ok(['1', '2']))).pass, true)
 })
 await t('full review must cover every criterion', async () => {
   assert.match((await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1'] }] }, async () => null)).error, /no member was given: 2/)
@@ -30,10 +33,10 @@ await t('all pass', async () => {
   const r = await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'] }] }, async () => ok(['1', '2']))
   assert.equal(r.pass, true)
 })
-await t('no forced model or effort', async () => {
+await t('every member runs on opus at xhigh effort', async () => {
   let seen
   await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'] }] }, async (p, o) => { seen = o; return ok(['1', '2']) })
-  assert.equal(seen.model, undefined); assert.equal(seen.effort, undefined)
+  assert.equal(seen.model, 'opus'); assert.equal(seen.effort, 'xhigh')
 })
 await t('no dedup: a proven blocking defect is not hidden by an earlier minor lead with the same title', async () => {
   const r = await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'] }, { name: 'b', brief: 'y' }] }, async (p, o) => o.label === 'a'
@@ -110,7 +113,8 @@ await t('unknown verdict value is treated as unverifiable', async () => {
 })
 await t('invalid inputs refused, not ignored', async () => {
   const P = [{ name: 'a', brief: 'x', criteria: ['1', '2'] }]
-  assert.match((await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'], effort: 'hihg' }] }, async () => null)).error, /effort "hihg" is invalid/)
+  assert.match((await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'], effort: 'high' }] }, async () => null)).error, /remove model and effort/)
+  assert.match((await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'], model: 'sonnet' }] }, async () => null)).error, /remove model and effort/)
   assert.match((await run({ ...base, panel: [...P, { name: 'b' }] }, async () => null)).error, /panel\[1\] needs a non-empty name and brief/)
   assert.match((await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: '1' }] }, async () => null)).error, /must be an array/)
   assert.match((await run({ ...base, criteria: [{ id: 'general', text: 'x' }], panel: P }, async () => null)).error, /cannot be "general"/)
@@ -146,6 +150,7 @@ await t('every member is asked for patterns and preExisting', async () => {
   let prompt, schema
   await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'] }] }, async (p, o) => { prompt = p; schema = o.schema; return ok(['1', '2']) })
   assert.match(prompt, /describe the pattern once/); assert.match(prompt, /REVIEW\.md at its root/); assert.match(prompt, /already there at abc1234/)
+  assert.match(prompt, /addressed to the agent that coordinates the spec/); assert.match(prompt, /marked \*relevé\* passes once its value is measured/)
   assert.ok(schema.properties.findings.items.required.includes('preExisting'))
   assert.doesNotMatch(prompt, /re-check after repairs/)
 })
