@@ -24,7 +24,7 @@ Never assume what he expects: he clarifies it himself. So every spec, however sm
 
 The spec captures every decision the owner must make so the run can finish unattended after his go. Write it from the interview in `specs/<task>.md` (or inline for a small reversible task) with only:
 - **But**: one sentence of intent.
-- **Critères**: `- [ ]` checklist of observable behaviors verified on the real result under realistic usage, inputs, and tolerances (any external publication is a criterion too).
+- **Critères**: `- [ ]` checklist of observable behaviors verified on the real result under realistic usage and inputs (any external publication is a criterion too).
 - **Notes**: speed, duration, memory, tolerance, ratio and other figures. They are never criteria, even when he names a target: an unreachable one would loop forever. Measure once and report; they block nothing. A result grossly off that reveals a bug is a defect, not a target.
 - **Hors périmètre**: what stays out so scope cannot drift.
 - **Limites**: the owner's verbatim prohibitions.
