@@ -8,7 +8,7 @@ This branch follows Anthropic's « Unhobbling agent harnesses » guidance (claud
 - No scripted run. After the owner's go, the main agent runs the build under a `/goal` loop.
 - How the work is split and run is the main agent's call. Sonnet sub-agents are an option for development, never an obligation.
 - Limited reviews: fresh sub-agents that have not worked on the result, two rounds max, then what is still weak or unchecked is said (after « Getting the most out of Opus 5.6 », claude.dev, 2026-12-21).
-- Thresholds, tolerances, durations and memory figures are recorded (*relevés*), not blocking, unless the owner named the figure as the goal or the gap is gross enough to reveal a bug.
+- Speed, duration, memory, tolerances and other figures are never criteria: they are notes in the spec, measured once and reported, so an unreachable figure cannot loop the run.
 - Verification stays, on finished work, for every spec however small: the main agent launches the reviewers itself (no review workflow) and never ticks a criterion without their proof.
 - Problems with the task or environment are written to `.spec-first/notes/<spec>.md` and read by the review.
 - A defect that predates the spec and breaks no criterion is reported to the owner, not fixed. Defects the owner finds after the end are recorded in `.spec-first/escaped.md` (committed, pruned once covered; only while the skill is active, so invoke `/spec-first` to report one) and read when the next spec and review are written.
