@@ -18,7 +18,7 @@ The owner defines intent, constraints, and acceptance criteria; he reads outcome
 
 ## Interview, before the spec
 
-A point left unclear becomes an assumption you make in his place. So every spec, however small, starts with an interview. Read first what already answers it (CLAUDE.md, REVIEW.md, earlier specs, `.spec-first/decisions.md`, `.spec-first/escaped.md`, the code his request touches). Then ask one question at a time, in plain words about outcomes, with your recommendation: what he expects, what is unclear, and every choice that changes numerical results, cost or speed by an order of magnitude, compatibility, or what he sees (FP32 instead of FP16 is his call). Everything else is yours: libraries, structure, names, tests. When he answers « décide », take your recommendation and record it as delegated. A short summary he approves ends the interview.
+Never assume what he expects: he clarifies it himself. So every spec, however small, starts with an interview. Read first what already answers it (CLAUDE.md, REVIEW.md, earlier specs, `.spec-first/decisions.md`, `.spec-first/escaped.md`, the code his request touches). Then ask one question at a time, in plain words about outcomes, with your recommendation: what he expects, what is unclear, and every choice that changes numerical results, cost or speed by an order of magnitude, compatibility, or what he sees (FP32 instead of FP16 is his call). Everything else is yours: libraries, structure, names, tests. When he answers « décide », take your recommendation and record it as delegated. The interview ends only when nothing about his expectations rests on an assumption and he approves a short summary.
 
 ## The spec
 
@@ -49,7 +49,7 @@ Right after his go, fold the decisions and criterion changes he approved into th
 
 How you build it is your call. Sonnet sub-agents (`model: "sonnet"`) are an option for development, never an obligation.
 
-A choice of the kinds the interview names that only shows up during the run is still his: never settle it to keep moving. Leave that point as it was, put the question to him with your recommendation, carry on with everything that does not depend on it, and record his answer as in the interview; a sub-agent reports such a choice to you instead of making it. Note problems with the task or environment (a missing file, a credential that fails, a tool that fails silently) as dated lines in `.spec-first/notes/<spec>.md`; the review reads them and they are kept for later audits. Because the `/goal` evaluator reads only the conversation, quote each criterion's verdict and evidence when stopping, and commit local work before an early stop.
+An unclear expectation, or a choice of the kinds the interview names, that only shows up during the run is still his: never settle it to keep moving. Leave that point as it was, put the question to him with your recommendation, carry on with everything that does not depend on it, and record his answer as in the interview; a sub-agent reports such a choice to you instead of making it. Note problems with the task or environment (a missing file, a credential that fails, a tool that fails silently) as dated lines in `.spec-first/notes/<spec>.md`; the review reads them and they are kept for later audits. Because the `/goal` evaluator reads only the conversation, quote each criterion's verdict and evidence when stopping, and commit local work before an early stop.
 
 ## Independent review
 

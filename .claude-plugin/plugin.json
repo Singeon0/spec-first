@@ -1,6 +1,6 @@
 {
   "name": "spec-first",
-  "version": "2.10.0-lean",
+  "version": "2.11.0-lean",
   "description": "Spec-first, lean: Claude interviews the owner on what is unclear and on the big choices, then the owner sets intent and acceptance criteria, reviewed by a fresh sub-agent before his go; Claude builds it, then fresh sub-agents always review it, two rounds at most, then Claude cleans up and ends.",
   "author": {
     "name": "Arthur Lorin",
