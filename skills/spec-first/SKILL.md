@@ -42,15 +42,11 @@ Before asking for his go, flag any missing access, conflicting limit, uncommitte
 
 ## Autonomous run
 
-Right after his go, fold the decisions and criterion changes he approved into the spec file, then call `ProposeGoal` with the condition below (or print it alone for him to paste; never invoke `/goal` yourself) so the loop carries the run to completion:
-
-```
-/goal Tous les critères de specs/<fichier>.md sont cochés après une revue indépendante et le nettoyage est fait, ou deux tours de revue ont eu lieu et ce qui reste faible ou non vérifié est signalé, ou tout le reste est fini et les seuls critères restants attendent ce que seul le propriétaire peut fournir ou un blocage technique déjà signalé avec sa cause et l'action qui le lève.
-```
+Right after his go, fold the decisions and criterion changes he approved into the spec file.
 
 How you build it is your call. Sonnet sub-agents (`model: "sonnet"`) are an option for development, never an obligation.
 
-An unclear expectation, or a choice of the kinds the interview names, that only shows up during the run is still his: never settle it to keep moving. Leave that point as it was, put the question to him with your recommendation, carry on with everything that does not depend on it, and record his answer as in the interview; a sub-agent reports such a choice to you instead of making it. Note problems with the task or environment (a missing file, a credential that fails, a tool that fails silently) as dated lines in `.spec-first/notes/<spec>.md`; the review reads them and they are kept for later audits. Because the `/goal` evaluator reads only the conversation, quote each criterion's verdict and evidence when stopping, and commit local work before an early stop.
+An unclear expectation, or a choice of the kinds the interview names, that only shows up during the run is still his: never settle it to keep moving. Leave that point as it was, put the question to him with your recommendation, carry on with everything that does not depend on it, and record his answer as in the interview; a sub-agent reports such a choice to you instead of making it. Note problems with the task or environment (a missing file, a credential that fails, a tool that fails silently) as dated lines in `.spec-first/notes/<spec>.md`; the review reads them and they are kept for later audits.
 
 ## Independent review
 
