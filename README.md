@@ -7,7 +7,7 @@ This branch follows Anthropic's « Unhobbling agent harnesses » guidance (claud
 - The spec is protected before the go: one fresh sub-agent critiques it, including criteria stricter than the owner needs. What changes the outcome goes to the owner.
 - No scripted run. After the owner's go, the main agent runs the build.
 - How the work is split and run is the main agent's call. Sonnet sub-agents are an option for development, never an obligation.
-- Limited reviews: fresh sub-agents that have not worked on the result, two rounds max, then what is still weak or unchecked is said (after « Getting the most out of Opus 5.6 », claude.dev, 2026-12-21).
+- Limited reviews: fresh sub-agents that have not worked on the result, two rounds max, the second only on what failed and what the fix touched, one reviewer and one round for a small fix, then what is still weak or unchecked is said (after « Getting the most out of Opus 5.6 », claude.dev, 2026-12-21).
 - Speed, duration, memory, tolerances and other figures are never criteria: they are notes in the spec, measured once and reported, so an unreachable figure cannot loop the run.
 - Verification stays, on finished work, for every spec however small: the main agent launches the reviewers itself (no review workflow) and never ticks a criterion without their proof.
 - Bugs and limitations met during the run (task, environment or plugin) are written to `.spec-first/notes/<spec>.md`, read by the review and kept to improve the plugin.
@@ -26,3 +26,4 @@ Invoke with `/spec-first`; it stays active until you say stop.
 ## Measure before adopting
 
 Run the same real spec on `main` and on `lean`, and compare wall time, tokens (`/usage` or the transcript), and defects found after the end.
+- Tests run for what changed, then the full suite once at the end; passing tests are not re-run on unchanged code. Work outside the request is flagged, not done.
