@@ -1,7 +1,7 @@
 {
   "name": "spec-first",
-  "version": "2.8.0-lean",
-  "description": "Spec-first, lean: Claude interviews the owner on what is unclear and on the big choices, then the owner sets intent and acceptance criteria, reviewed by three independent sub-agents and a proportion check before his go; the main session leads the build under a /goal loop with Sonnet developers, then fresh sub-agents always review it, two rounds at most, then Claude cleans up and ends.",
+  "version": "2.9.0-lean",
+  "description": "Spec-first, lean: Claude interviews the owner on what is unclear and on the big choices, then the owner sets intent and acceptance criteria, reviewed by a fresh sub-agent before his go; the main session leads the build under a /goal loop with Sonnet developers, then fresh sub-agents always review it, two rounds at most, then Claude cleans up and ends.",
   "author": {
     "name": "Arthur Lorin",
     "url": "https://github.com/Singeon0"
