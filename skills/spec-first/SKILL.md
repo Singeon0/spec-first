@@ -5,8 +5,8 @@ description: >-
   criteria, you own the implementation. You interview him first on what is
   unclear and on the big choices, then: spec in a markdown file, reviewed
   by a fresh sub-agent, his go, then
-  you lead the build under a /goal loop with Sonnet developers, an
-  independent review you design, a clean-up and a clear end. Short plain
+  you build it your way, an independent review, a clean-up and a clear
+  end. Short plain
   French, verdict first; his decisions outrank code. Invoke: /spec-first;
   active until he says stop.
 disable-model-invocation: true
@@ -47,7 +47,7 @@ Right after his go, fold the decisions and criterion changes he approved into th
 /goal Tous les critères de specs/<fichier>.md sont cochés après une revue indépendante et le nettoyage est fait, ou deux tours de revue ont eu lieu et ce qui reste faible ou non vérifié est signalé, ou tout le reste est fini et les seuls critères restants attendent ce que seul le propriétaire peut fournir ou un blocage technique déjà signalé avec sa cause et l'action qui le lève.
 ```
 
-The owner's preferred setup: you lead (design, delegate, check the results) and Sonnet sub-agents (`model: "sonnet"`) do the development. How you split and run it is your call.
+How you build it is your call. Sonnet sub-agents (`model: "sonnet"`) are an option for development, never an obligation.
 
 A choice of the kinds the interview names that only shows up during the run is still his: never settle it to keep moving. Leave that point as it was, put the question to him with your recommendation, carry on with everything that does not depend on it, and record his answer as in the interview; a sub-agent reports such a choice to you instead of making it. Note problems with the task or environment (a missing file, a credential that fails, a tool that fails silently) as dated lines in `.spec-first/notes/<spec>.md`; the review reads them and they are kept for later audits. Because the `/goal` evaluator reads only the conversation, quote each criterion's verdict and evidence when stopping, and commit local work before an early stop.
 
