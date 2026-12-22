@@ -1,7 +1,7 @@
 export const meta = {
   name: 'review',
   description: 'spec-first review with a panel the caller designs: each member gets the spec, the diff since the spec\'s base commit and its own brief, works in parallel with the others, tries to break the result, and returns findings with proof plus verdicts on the criteria it was given. Returns every finding (none merged away), each criterion\'s status and whether the review passes. A major defect that predates the spec and breaks no criterion comes back apart (preExisting) and does not block; a blocking one still blocks. It does not repair: the caller fixes, then calls it again with partialRerun: true and the members to re-run.',
-  whenToUse: 'Called by the spec-first skill for every review of a spec, once its work is committed. args: { specPath?, specBrief?, projectRoot, baseCommit, criteria: [{ id, text }], panel: [{ name, brief, criteria?: [ids] }], workdir?, notesFile?, partialRerun?, reviewedCommit?, repaired? } with absolute paths; specPath, specBrief or both (an inline spec has only specBrief). panel: 1 to 5 members, one per distinct area of the work, 1 or 2 with partialRerun, written for this spec; each brief says what to look at and how (criteria to verify live, a user journey, an area of the code, a risk). Every member runs on Opus at xhigh effort: do not pass a model or an effort. partialRerun: true when re-checking repairs with some members only; they must carry the criteria the repair could affect, and pass then covers those criteria. After a repair, also pass reviewedCommit (the commit the previous round judged) and repaired (the findings that were fixed, as that round returned them): the members then replay those and check the repair instead of reviewing everything again.',
+  whenToUse: 'Called by the spec-first skill for every review of a spec, once its work is committed. args: { specPath?, specBrief?, projectRoot, baseCommit, criteria: [{ id, text }], panel: [{ name, brief, criteria?: [ids], effort?: "low"|"medium"|"high"|"xhigh"|"max", model? }], workdir?, notesFile?, partialRerun?, reviewedCommit?, repaired? } with absolute paths; specPath, specBrief or both (an inline spec has only specBrief). panel: 1 to 5 members, one per distinct area of the work, 1 or 2 with partialRerun, written for this spec; each brief says what to look at and how (criteria to verify live, a user journey, an area of the code, a risk). Omit effort and model to use the defaults. partialRerun: true when re-checking repairs with some members only; they must carry the criteria the repair could affect, and pass then covers those criteria. After a repair, also pass reviewedCommit (the commit the previous round judged) and repaired (the findings that were fixed, as that round returned them): the members then replay those and check the repair instead of reviewing everything again.',
   phases: [
     { title: 'Revue', detail: 'the panel the caller wrote, in parallel' },
   ],
@@ -9,8 +9,7 @@ export const meta = {
 
 const MAX_PANEL = 5
 const MAX_RERUN = 2
-const MODEL = 'opus'
-const EFFORT = 'xhigh'
+const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max']
 const VERDICT_RANK = { pass: 0, unverifiable: 1, fail: 2 }
 const SEV = { blocking: 0, major: 1, minor: 2 }
 const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k)
@@ -46,9 +45,9 @@ for (let i = 0; i < input.panel.length; i++) {
   const memberBrief = p && typeof p.brief === 'string' ? p.brief.trim() : ''
   if (!name || !memberBrief) return { error: `panel[${i}] needs a non-empty name and brief.` }
   if (p.criteria != null && !Array.isArray(p.criteria)) return { error: `panel[${i}].criteria must be an array of criterion ids.` }
-  if (p.model != null || p.effort != null) return { error: `panel[${i}]: every member runs on ${MODEL} at ${EFFORT} effort; remove model and effort.` }
+  if (p.effort != null && !EFFORTS.includes(p.effort)) return { error: `panel[${i}].effort "${p.effort}" is invalid; expected one of ${EFFORTS.join(', ')}, or none.` }
   const cids = [...new Set((p.criteria || []).map(x => String(x).trim()))]
-  panel.push({ name, brief: memberBrief, cids })
+  panel.push({ name, brief: memberBrief, cids, effort: p.effort || undefined, model: p.model ? String(p.model).trim() : undefined })
 }
 const names = panel.map(p => p.name)
 if (new Set(names).size !== names.length) return { error: 'panel member names must be unique.' }
@@ -128,7 +127,9 @@ ${specLine}${notesLine}
 The work is in ${q(workdir)}; its changes are \`git -C ${q(workdir)} diff ${input.baseCommit}..HEAD\` and \`git -C ${q(workdir)} log ${input.baseCommit}..HEAD\`. If ${q(workdir)} has a REVIEW.md at its root, it holds the project's review rules, learned from defects earlier reviews missed: apply them.${repairLine}
 Your brief: ${m.brief}
 ${crit ? `Give a verdict on each of these criteria, checked on the real result (run it, drive it, measure it), not by reading the code alone (one marked *relevé* passes once its value is measured and recorded, whatever its target; it fails only on a gross deviation that reveals a bug):\n${crit}\n` : ''}${others ? `The other criteria of the spec, so a finding can name the one it breaks (no verdict asked from you):\n${others}\n` : ''}Report defects you can reproduce, with the reproduction. A suspicion you cannot reproduce is a finding with proven: false and the scenario to try. A defect that repeats in several places is one finding per criterion it breaks: describe the pattern once and list the places in where. A defect that was already there at ${input.baseCommit} and that this work did not make worse is preExisting: true, only after you checked it at that commit and said how in proof; when unsure, false. Do not modify files tracked by git; use your own ports and a scratch folder if you start the result. Answer in French in the text fields.`
-  const opts = { schema: schemaFor(cids), phase: 'Revue', label: m.name, model: MODEL, effort: EFFORT }
+  const opts = { schema: schemaFor(cids), phase: 'Revue', label: m.name }
+  if (m.model) opts.model = m.model
+  if (m.effort) opts.effort = m.effort
   try {
     const r = await agent(prompt, opts)
     const valid = !!r && typeof r === 'object' && Array.isArray(r.findings)

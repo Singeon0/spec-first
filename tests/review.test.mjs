@@ -33,10 +33,11 @@ await t('all pass', async () => {
   const r = await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'] }] }, async () => ok(['1', '2']))
   assert.equal(r.pass, true)
 })
-await t('every member runs on opus at xhigh effort', async () => {
+await t('model and effort are inherited unless the caller sets them', async () => {
   let seen
-  await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'] }] }, async (p, o) => { seen = o; return ok(['1', '2']) })
-  assert.equal(seen.model, 'opus'); assert.equal(seen.effort, 'xhigh')
+  const go = extra => run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'], ...extra }] }, async (p, o) => { seen = o; return ok(['1', '2']) })
+  await go({}); assert.ok(!('model' in seen) && !('effort' in seen))
+  await go({ model: 'opus', effort: 'high' }); assert.equal(seen.model, 'opus'); assert.equal(seen.effort, 'high')
 })
 await t('no dedup: a proven blocking defect is not hidden by an earlier minor lead with the same title', async () => {
   const r = await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'] }, { name: 'b', brief: 'y' }] }, async (p, o) => o.label === 'a'
@@ -113,8 +114,7 @@ await t('unknown verdict value is treated as unverifiable', async () => {
 })
 await t('invalid inputs refused, not ignored', async () => {
   const P = [{ name: 'a', brief: 'x', criteria: ['1', '2'] }]
-  assert.match((await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'], effort: 'high' }] }, async () => null)).error, /remove model and effort/)
-  assert.match((await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'], model: 'sonnet' }] }, async () => null)).error, /remove model and effort/)
+  assert.match((await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: ['1', '2'], effort: 'huge' }] }, async () => null)).error, /effort "huge" is invalid/)
   assert.match((await run({ ...base, panel: [...P, { name: 'b' }] }, async () => null)).error, /panel\[1\] needs a non-empty name and brief/)
   assert.match((await run({ ...base, panel: [{ name: 'a', brief: 'x', criteria: '1' }] }, async () => null)).error, /must be an array/)
   assert.match((await run({ ...base, criteria: [{ id: 'general', text: 'x' }], panel: P }, async () => null)).error, /cannot be "general"/)
