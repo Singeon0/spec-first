@@ -10,7 +10,7 @@ This branch follows Anthropic's « Unhobbling agent harnesses » guidance (claud
 - Limited reviews: fresh sub-agents that have not worked on the result, two rounds max, then what is still weak or unchecked is said (after « Getting the most out of Opus 5.6 », claude.dev, 2026-12-21).
 - Speed, duration, memory, tolerances and other figures are never criteria: they are notes in the spec, measured once and reported, so an unreachable figure cannot loop the run.
 - Verification stays, on finished work, for every spec however small: the main agent launches the reviewers itself (no review workflow) and never ticks a criterion without their proof.
-- Problems with the task or environment are written to `.spec-first/notes/<spec>.md` and read by the review.
+- Bugs and limitations met during the run (task, environment or plugin) are written to `.spec-first/notes/<spec>.md`, read by the review and kept to improve the plugin.
 - A defect that predates the spec and breaks no criterion is reported to the owner, not fixed. Defects the owner finds after the end are recorded in `.spec-first/escaped.md` (committed, pruned once covered; only while the skill is active, so invoke `/spec-first` to report one) and read when the next spec and review are written.
 - Escaped defects feed later reviews: each `.spec-first/escaped.md` entry records the faulty commit, its parent, the place and a failure scenario, so it can become a case of a review eval set (such as Claude Code's code-review eval); a defect that follows a pattern adds a one-line rule to the project's `REVIEW.md`, which reviewers are told to apply and which `/code-review` reads too.
 
@@ -25,4 +25,4 @@ Invoke with `/spec-first`; it stays active until you say stop.
 
 ## Measure before adopting
 
-Run the same real spec on `main` and on `lean`, and compare wall time, tokens (`/usage` or the transcript), and defects found after the end. The evals in `skills/spec-first/evals` describe situations written for the `main` branch; several no longer apply.
+Run the same real spec on `main` and on `lean`, and compare wall time, tokens (`/usage` or the transcript), and defects found after the end.

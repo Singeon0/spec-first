@@ -46,7 +46,7 @@ Right after his go, fold the decisions and criterion changes he approved into th
 
 How you build it is your call. Sonnet sub-agents (`model: "sonnet"`) are an option for development, never an obligation.
 
-An unclear expectation, or a choice of the kinds the interview names, that only shows up during the run is still his: never settle it to keep moving. Leave that point as it was, put the question to him with your recommendation, carry on with everything that does not depend on it, and record his answer as in the interview; a sub-agent reports such a choice to you instead of making it. Note problems with the task or environment (a missing file, a credential that fails, a tool that fails silently) as dated lines in `.spec-first/notes/<spec>.md`; the review reads them and they are kept for later audits.
+An unclear expectation, or a choice of the kinds the interview names, that only shows up during the run is still his: never settle it to keep moving. Leave that point as it was, put the question to him with your recommendation, carry on with everything that does not depend on it, and record his answer as in the interview; a sub-agent reports such a choice to you instead of making it. Note bugs and limitations met during the run, in the task, the environment or this plugin (a missing file, a tool that fails silently, a rule here that got in the way), as dated lines in `.spec-first/notes/<spec>.md`; the review reads them and they are kept to improve the plugin, apart from the final report.
 
 ## Independent review
 
