@@ -4,7 +4,8 @@ description: >-
   Spec-first steering for a project owner: he owns intent and acceptance
   criteria, you own the implementation. You interview him first on what is
   unclear and on the big choices, then: spec in a markdown file, criteria
-  in lots when big, reviewed by a fresh sub-agent, his go, then you build
+  in lots when big, reviewed by a fresh sub-agent (when big, a second one
+  asks what nobody asked for), his go, then you build
   it your way, independent reviews (with several lots, each in a separate
   worktree, then the whole), a clean-up and a clear end. Needs the delegation block of
   the plugin README in CLAUDE.md. Short plain French, verdict first; his
@@ -46,7 +47,9 @@ An answer that holds beyond this spec (« les calculs restent en FP16 ») also g
 
 ## Spec review, before the go
 
-A wrong or unreachable criterion sends hours of work the wrong way. So every spec written in a file gets one review before the go: a fresh sub-agent reads his request in his own words, his interview answers, the spec, the project and his recorded decisions, and critiques it: criteria that cannot be checked on the real result or are stricter than he would notice in realistic use, lots that cannot be checked on their own, contradictions with his decisions or limits, missing cases, and interpretations of his intent he did not state. Fix wording yourself; bring him outcome changes and those interpretations, with your recommendation, in the go request.
+A wrong or unreachable criterion sends hours of work the wrong way. So every spec written in a file is reviewed once before the go: a fresh sub-agent reads his request in his own words, his interview answers, the spec, the project and his recorded decisions, and critiques it: criteria that cannot be checked on the real result or are stricter than he would notice in realistic use, lots that cannot be checked on their own, contradictions with his decisions or limits, missing cases, and interpretations of his intent he did not state. Fix wording yourself; bring him outcome changes and those interpretations, with your recommendation, in the go request.
+
+A spec with several lots then gets a second fresh sub-agent, on the corrected spec, with one question: what did neither he nor the tickets ask for? It reads his request, his answers, his recorded decisions, the tickets and the spec, and lists the criteria, lots and mechanisms nobody asked for, each with what dropping it saves and loses. Cut nothing yourself: put the cuts you recommend to him in the go request, as yes or no.
 
 An inline spec for a small reversible task skips this review, not the review of the result.
 

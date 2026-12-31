@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "spec-first",
-      "description": "Spec-first, lean: Claude interviews the owner on what is unclear and on the big choices, then the owner sets intent and acceptance criteria, grouped in lots when big, reviewed by a fresh sub-agent before his go; Claude builds it, fresh sub-agents review it (with several lots, each in a separate worktree, then the whole), two rounds at most per review, then Claude cleans up and ends. Needs the delegation block of the README in CLAUDE.md.",
+      "description": "Spec-first, lean: Claude interviews the owner on what is unclear and on the big choices, then the owner sets intent and acceptance criteria, grouped in lots when big, reviewed by a fresh sub-agent before his go (when big, a second one asks what nobody asked for); Claude builds it, fresh sub-agents review it (with several lots, each in a separate worktree, then the whole), two rounds at most per review, then Claude cleans up and ends. Needs the delegation block of the README in CLAUDE.md.",
       "source": "./",
       "category": "workflow"
     }
